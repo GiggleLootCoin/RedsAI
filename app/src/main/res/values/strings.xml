@@ -12,4 +12,5 @@
     <string name="offline_banner_subtitle">Your conversations, memories, and projects remain fully accessible offline.</string>
     <string name="sign_in_google">Sign in with Google</string>
     <string name="sign_out">Sign out</string>
+    <string name="live_chat_window_title">Red\'s Live Voice</string>
 </resources>

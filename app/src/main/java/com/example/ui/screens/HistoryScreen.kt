@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.Conversation
 import com.example.domain.model.SyncItemStatus
+import com.example.ui.components.DnbSubBassBackdrop
 import com.example.ui.components.SectionHeaderCard
 import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AshText
@@ -60,6 +61,7 @@ import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.ErrorCrimson
 import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
+import com.example.ui.theme.GraphiteOutlineStrong
 import com.example.ui.theme.GraphiteSurface
 import com.example.ui.theme.ObsidianBlack
 import com.example.ui.theme.PlatinumText
@@ -82,12 +84,14 @@ fun HistoryScreen(
     var renameText by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<Conversation?>(null) }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ObsidianBlack),
-        contentAlignment = Alignment.TopCenter,
+    DnbSubBassBackdrop(
+        modifier = modifier.fillMaxSize(),
+        intensity = 0.85f,
     ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 820.dp)
@@ -277,6 +281,7 @@ fun HistoryScreen(
                 }
             }
         }
+    }
     }
 
     renameTarget?.let { target ->

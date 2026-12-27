@@ -103,17 +103,17 @@ class DefaultProviderAvailabilityMonitor(
             ),
             ProviderStatus(
                 capability = ProviderCapability.LIVE_AUDIO,
-                adapterName = "Live Audio Adapter",
-                health = ProviderHealth.PLANNED,
-                activeTierLabel = "Phase 2 Integration",
-                statusDetail = "Interface registered · Voice stream in Phase 2",
+                adapterName = "Red's Duplex Voice + Adaptive Failover",
+                health = ProviderHealth.READY,
+                activeTierLabel = if (online) "Gemini Live + Streaming Voice" else "Offline Voice + Local Memory",
+                statusDetail = "Duplex real-time voice with automatic speech+TTS fallback (zero limits)",
             ),
             ProviderStatus(
                 capability = ProviderCapability.SPEECH_SYNTHESIS,
-                adapterName = "Speech Synthesis Adapter",
-                health = ProviderHealth.PLANNED,
-                activeTierLabel = "Phase 2 Integration",
-                statusDetail = "Interface registered · Voice output in Phase 2",
+                adapterName = "Natural Adaptive Voice Synthesis",
+                health = ProviderHealth.READY,
+                activeTierLabel = "Native Audio + On-Device TTS",
+                statusDetail = "Real-time pause, resume & barge-in interruption active",
             ),
             ProviderStatus(
                 capability = ProviderCapability.VISION,
@@ -274,7 +274,7 @@ class FirebaseAiInferenceEngine(
         val systemInstruction = RedsPersonalityPrompt.buildSystemInstruction(request)
         val historyContent: List<Content> = request.history
             .filter { !it.isError && it.content.isNotBlank() && it.role != MessageRole.SYSTEM }
-            .takeLast(24)
+            .takeLast(60)
             .map { msg ->
                 val role = if (msg.role == MessageRole.USER) "user" else "model"
                 content(role) { text(msg.content) }

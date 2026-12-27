@@ -9,6 +9,7 @@ import com.example.domain.model.Message
 import com.example.domain.model.MessageRole
 import com.example.domain.model.ProjectRecord
 import com.example.domain.model.ReasoningMode
+import com.example.domain.model.RecalledPastExchange
 import com.example.domain.model.SyncItemStatus
 import com.example.domain.model.VisualObservationRecord
 import kotlinx.coroutines.flow.Flow
@@ -194,6 +195,116 @@ class LocalMemoryRepository(
 
     suspend fun deleteMemory(memoryId: String) {
         memoryDao.deleteMemoryById(memoryId)
+    }
+
+    /**
+     * Automatically saves or updates a learned memory about the user without duplicating entries.
+     */
+    suspend fun saveOrUpdateLearnedMemory(
+        title: String,
+        content: String,
+        category: MemoryCategory,
+        sourceConversationId: String? = null,
+        importance: Int = 4,
+    ): MemoryItem {
+        val cleanTitle = title.trim().take(120)
+        val cleanContent = content.trim().take(1800)
+        val existing = memoryDao.findMemoryByTitle(cleanTitle)
+        val now = System.currentTimeMillis()
+        val item = if (existing != null) {
+            val mergedContent = if (existing.content.contains(cleanContent, ignoreCase = true)) {
+                existing.content
+            } else if (cleanContent.contains(existing.content, ignoreCase = true)) {
+                cleanContent
+            } else {
+                "${existing.content}\n• $cleanContent".take(1800)
+            }
+            MemoryItem(
+                id = existing.id,
+                title = existing.title,
+                content = mergedContent,
+                category = category,
+                sourceConversationId = sourceConversationId ?: existing.sourceConversationId,
+                approvedForCloudSync = existing.approvedForCloudSync,
+                importance = maxOf(existing.importance, importance).coerceIn(1, 5),
+                createdAt = existing.createdAt,
+                updatedAt = now,
+            )
+        } else {
+            MemoryItem(
+                id = UUID.randomUUID().toString(),
+                title = cleanTitle,
+                content = cleanContent,
+                category = category,
+                sourceConversationId = sourceConversationId,
+                approvedForCloudSync = false,
+                importance = importance.coerceIn(1, 5),
+                createdAt = now,
+                updatedAt = now,
+            )
+        }
+        memoryDao.upsertMemory(item.toEntity())
+        return item
+    }
+
+    /**
+     * Searches ALL historical conversations regardless of age to surface relevant prior chats
+     * alongside recent cross-session touchpoints so Red remembers the user continuously.
+     */
+    suspend fun recallCrossConversationContext(
+        currentConversationId: String?,
+        query: String,
+        maxResults: Int = 14,
+    ): List<RecalledPastExchange> {
+        val convMap = conversationDao.getAllConversationsOnce().associateBy { it.id }
+        if (convMap.isEmpty()) return emptyList()
+
+        val stopWords = setOf(
+            "the", "and", "that", "this", "with", "for", "from", "are", "was", "have",
+            "you", "your", "what", "when", "where", "how", "about", "like", "just", "would",
+            "could", "should", "there", "their", "remember", "chat", "talked", "before",
+        )
+        val keywords = query.lowercase()
+            .split(Regex("[^a-z0-9]+"))
+            .filter { it.length >= 3 && it !in stopWords }
+            .distinct()
+            .take(5)
+
+        val matched = linkedMapOf<String, MessageEntity>()
+        for (kw in keywords) {
+            val hits = conversationDao.searchPastMessagesByKeyword(
+                keyword = kw,
+                excludeConversationId = currentConversationId,
+                limit = 8,
+            )
+            for (hit in hits) {
+                matched.putIfAbsent(hit.id, hit)
+            }
+        }
+
+        // Always include recent cross-conversation messages so Red maintains immediate continuity
+        val recentCross = conversationDao.getRecentCrossConversationMessages(
+            excludeConversationId = currentConversationId,
+            limit = 10,
+        )
+        for (msg in recentCross) {
+            matched.putIfAbsent(msg.id, msg)
+        }
+
+        return matched.values
+            .take(maxResults)
+            .sortedBy { it.createdAt }
+            .mapNotNull { entity ->
+                val conv = convMap[entity.conversationId] ?: return@mapNotNull null
+                val role = enumValues<MessageRole>().firstOrNull { it.name == entity.role } ?: MessageRole.ASSISTANT
+                RecalledPastExchange(
+                    conversationId = conv.id,
+                    conversationTitle = conv.title,
+                    role = role,
+                    content = entity.content.take(420),
+                    timestamp = entity.createdAt,
+                )
+            }
     }
 
     suspend fun saveProject(

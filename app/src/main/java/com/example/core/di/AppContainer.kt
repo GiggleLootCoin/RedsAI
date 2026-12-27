@@ -1,6 +1,8 @@
 package com.example.core.di
 
 import android.content.Context
+import com.example.core.audio.AndroidVoiceIoBridge
+import com.example.core.audio.VoiceIoBridge
 import com.example.core.device.DeviceCapabilityDetector
 import com.example.core.network.AndroidConnectivityMonitor
 import com.example.core.network.ConnectivityMonitor
@@ -104,5 +106,20 @@ class AppContainer(context: Context) {
 
     val cloudSyncAdapter: CloudSyncAdapter by lazy {
         FirestoreCloudSyncAdapter(appContext)
+    }
+
+    val voiceIoBridge: VoiceIoBridge by lazy {
+        AndroidVoiceIoBridge(appContext)
+    }
+}
+
+object AppContainerHolder {
+    @Volatile
+    private var instance: AppContainer? = null
+
+    fun get(context: Context): AppContainer {
+        return instance ?: synchronized(this) {
+            instance ?: AppContainer(context.applicationContext).also { instance = it }
+        }
     }
 }

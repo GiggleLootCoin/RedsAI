@@ -2,37 +2,38 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Obsidian & Graphite Surface Hierarchy
-val ObsidianBlack = Color(0xFF07080A)
-val GraphiteDeep = Color(0xFF0E1014)
-val GraphiteSurface = Color(0xFF13161B)
-val GraphiteElevated = Color(0xFF1A1D24)
-val GraphiteHighest = Color(0xFF232730)
-val GraphiteOutline = Color(0xFF2B303C)
-val GraphiteOutlineStrong = Color(0xFF414859)
+// DnB Sub-Bass Obsidian & Carbon Chassis Hierarchy
+val ObsidianBlack = Color(0xFF030406)
+val ObsidianVelvet = Color(0xFF06070B)
+val GraphiteDeep = Color(0xFF090B10)
+val GraphiteSurface = Color(0xFF0F121A)
+val GraphiteElevated = Color(0xFF161A25)
+val GraphiteHighest = Color(0xFF1E2433)
+val GraphiteOutline = Color(0xFF282E40)
+val GraphiteOutlineStrong = Color(0xFF3E465E)
 
-// Restrained Deep-Red Accent Palette
-val CrimsonPrimary = Color(0xFFD92B3A)
-val CrimsonHover = Color(0xFFE54856)
-val CrimsonDeep = Color(0xFF9E1925)
-val CrimsonContainer = Color(0xFF3A1015)
-val OnCrimsonContainer = Color(0xFFFFD9DC)
-val CrimsonSubtleGlow = Color(0x33D92B3A)
+// High-Voltage Laser Crimson & Ruby DnB Accent Palette
+val CrimsonPrimary = Color(0xFFFF1744)
+val CrimsonHover = Color(0xFFFF4569)
+val CrimsonDeep = Color(0xFF9E0B26)
+val CrimsonContainer = Color(0xFF3D0A16)
+val OnCrimsonContainer = Color(0xFFFFDCE2)
+val CrimsonSubtleGlow = Color(0x4DFF1744)
 
-// Neutral Text Hierarchy
-val PlatinumText = Color(0xFFF3F4F7)
-val AshText = Color(0xFFA2AAB9)
-val SteelText = Color(0xFF727A8A)
+// High-Contrast Titanium & Ash Text Hierarchy
+val PlatinumText = Color(0xFFF3F5FA)
+val AshText = Color(0xFFA4ADBF)
+val SteelText = Color(0xFF6E778B)
 
-// Semantic Status Accents
-val EmeraldStatus = Color(0xFF34D399)
-val AmberStatus = Color(0xFFFBBF24)
-val ErrorCrimson = Color(0xFFF87171)
-val ErrorContainerDark = Color(0xFF451218)
+// Studio VU Telemetry & Signal Accents
+val EmeraldStatus = Color(0xFF00E676)
+val AmberStatus = Color(0xFFFFB300)
+val ErrorCrimson = Color(0xFFFF5252)
+val ErrorContainerDark = Color(0xFF470E16)
+val CyanTelemetry = Color(0xFF22D3EE)
 
-// Premium Specular & Glass Surface Accents
-val ObsidianVelvet = Color(0xFF040507)
-val GlassObsidian = Color(0xCC111319)
-val TitaniumSpecularTop = Color(0x38FFFFFF)
-val TitaniumSpecularEdge = Color(0x229AA4B8)
-val CrimsonAuraBorder = Color(0x80E54856)
+// Brushed Steel Specular & Rack Glass Accents
+val GlassObsidian = Color(0xD90A0C12)
+val TitaniumSpecularTop = Color(0x40E2E8F0)
+val TitaniumSpecularEdge = Color(0x2894A3B8)
+val CrimsonAuraBorder = Color(0x99FF2A55)

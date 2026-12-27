@@ -18,11 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,7 +39,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
@@ -51,15 +48,20 @@ import com.example.domain.model.ProviderHealth
 import com.example.ui.theme.AmberStatus
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
+import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.CrimsonSubtleGlow
 import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.ErrorCrimson
+import com.example.ui.theme.GraphiteDeep
 import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
+import com.example.ui.theme.GraphiteOutlineStrong
 import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
+import com.example.ui.theme.TitaniumSpecularTop
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -70,6 +72,7 @@ fun RedsAiEmblem(
     glow: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val corner = size * 0.22f
     Box(
         modifier = modifier
             .size(size)
@@ -80,7 +83,7 @@ fun RedsAiEmblem(
                             brush = Brush.radialGradient(
                                 colors = listOf(CrimsonSubtleGlow, Color.Transparent),
                                 center = Offset(this.size.width / 2f, this.size.height / 2f),
-                                radius = this.size.maxDimension * 0.85f,
+                                radius = this.size.maxDimension * 0.9f,
                             ),
                         )
                     }
@@ -88,8 +91,18 @@ fun RedsAiEmblem(
                     Modifier
                 },
             )
-            .clip(RoundedCornerShape(size * 0.24f))
-            .border(1.dp, GraphiteOutline, RoundedCornerShape(size * 0.24f)),
+            .clip(RoundedCornerShape(corner))
+            .border(
+                width = if (glow) 1.5.dp else 1.dp,
+                brush = Brush.linearGradient(
+                    colors = if (glow) {
+                        listOf(CrimsonHover, GraphiteOutlineStrong, CrimsonPrimary)
+                    } else {
+                        listOf(TitaniumSpecularTop, GraphiteOutline)
+                    },
+                ),
+                shape = RoundedCornerShape(corner),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -118,27 +131,34 @@ fun ProviderStatusChip(
     Surface(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick),
         color = GraphiteElevated,
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, GraphiteOutline),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    TitaniumSpecularTop,
+                    dotColor.copy(alpha = 0.45f),
+                ),
+            ),
+        ),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(dotColor),
+            DnbSignalLed(
+                color = dotColor,
+                pulse = health == ProviderHealth.READY || health == ProviderHealth.DEGRADED,
+                size = 6.dp,
             )
             Text(
-                text = label,
+                text = label.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = AshText,
+                color = PlatinumText,
             )
         }
     }
@@ -161,10 +181,16 @@ fun OfflineLocalBanner(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             color = GraphiteElevated,
             shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.45f)),
+            border = BorderStroke(1.dp, AmberStatus.copy(alpha = 0.55f)),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(AmberStatus.copy(alpha = 0.08f), Color.Transparent),
+                        ),
+                    )
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -206,47 +232,53 @@ fun SectionHeaderCard(
             width = 1.dp,
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0x38FFFFFF),
-                    GraphiteOutline,
-                    GraphiteOutline.copy(alpha = 0.6f),
+                    TitaniumSpecularTop,
+                    GraphiteOutlineStrong,
+                    CrimsonPrimary.copy(alpha = 0.45f),
                 ),
             ),
         ),
-        shadowElevation = 4.dp,
+        shadowElevation = 6.dp,
     ) {
-        Box(
+        Column(
             modifier = Modifier.background(
                 Brush.horizontalGradient(
                     colors = listOf(
-                        CrimsonPrimary.copy(alpha = 0.08f),
-                        Color.Transparent,
-                        Color.Transparent,
+                        CrimsonPrimary.copy(alpha = 0.14f),
+                        GraphiteSurface,
+                        GraphiteDeep,
                     ),
                 ),
             ),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .width(3.dp)
-                        .height(34.dp)
+                        .width(4.dp)
+                        .height(38.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(CrimsonPrimary, CrimsonPrimary.copy(alpha = 0.25f)),
+                                colors = listOf(CrimsonHover, CrimsonPrimary, CrimsonPrimary.copy(alpha = 0.25f)),
                             ),
                         ),
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = PlatinumText,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = PlatinumText,
+                        )
+                        DnbLedBarStrip(activeSegments = 4, totalSegments = 5)
+                    }
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = subtitle,
@@ -259,6 +291,7 @@ fun SectionHeaderCard(
                     trailing()
                 }
             }
+            DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.65f))
         }
     }
 }
@@ -278,23 +311,28 @@ fun FormattedMessageText(
             when (block) {
                 is MarkdownBlock.CodeBlock -> {
                     Surface(
-                        color = Color(0xFF0A0B0F),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, GraphiteOutline),
+                        color = Color(0xFF06070B),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, GraphiteOutlineStrong),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
-                            if (block.language.isNotBlank()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
-                                    text = block.language.uppercase(),
+                                    text = if (block.language.isNotBlank()) block.language.uppercase() else "CODE // STREAM",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = CrimsonPrimary,
+                                    color = CrimsonHover,
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                DnbLedBarStrip(activeSegments = 3, totalSegments = 4)
                             }
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = block.code,
-                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
                                 color = PlatinumText,
                             )
                         }
@@ -332,10 +370,10 @@ fun FormattedMessageText(
                                     verticalAlignment = Alignment.Top,
                                 ) {
                                     Text(
-                                        text = "●",
+                                        text = "▸",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = CrimsonPrimary,
-                                        modifier = Modifier.padding(top = 5.dp),
+                                        modifier = Modifier.padding(top = 4.dp),
                                     )
                                     Text(
                                         text = parseInlineStyles(line.drop(2).trim()),
@@ -428,8 +466,8 @@ private fun parseInlineStyles(text: String) = buildAnnotatedString {
             if (end != -1 && end > i + 1) {
                 withStyle(
                     SpanStyle(
-                        fontFamily = FontFamily.Monospace,
-                        background = CrimsonContainer.copy(alpha = 0.52f),
+                        fontFamily = JetBrainsMonoFontFamily,
+                        background = CrimsonContainer.copy(alpha = 0.65f),
                         color = PlatinumText,
                     ),
                 ) {

@@ -80,6 +80,38 @@ interface ConversationDao {
 
     @Query("DELETE FROM messages WHERE id = :messageId")
     suspend fun deleteMessageById(messageId: String)
+
+    @Query(
+        """
+        SELECT * FROM messages
+        WHERE isError = 0
+          AND content != ''
+          AND (:excludeConversationId IS NULL OR conversationId != :excludeConversationId)
+          AND content LIKE '%' || :keyword || '%'
+        ORDER BY createdAt DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun searchPastMessagesByKeyword(
+        keyword: String,
+        excludeConversationId: String?,
+        limit: Int = 12,
+    ): List<MessageEntity>
+
+    @Query(
+        """
+        SELECT * FROM messages
+        WHERE isError = 0
+          AND content != ''
+          AND (:excludeConversationId IS NULL OR conversationId != :excludeConversationId)
+        ORDER BY createdAt DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun getRecentCrossConversationMessages(
+        excludeConversationId: String?,
+        limit: Int = 24,
+    ): List<MessageEntity>
 }
 
 @Dao
@@ -112,6 +144,9 @@ interface MemoryDao {
 
     @Query("DELETE FROM memories WHERE id = :id")
     suspend fun deleteMemoryById(id: String)
+
+    @Query("SELECT * FROM memories WHERE LOWER(title) = LOWER(:title) LIMIT 1")
+    suspend fun findMemoryByTitle(title: String): MemoryEntity?
 
     @Query("DELETE FROM memories")
     suspend fun deleteAllMemories()

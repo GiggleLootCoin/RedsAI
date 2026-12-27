@@ -1,6 +1,8 @@
 package com.example.ui
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,8 +26,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -40,6 +42,8 @@ import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.MovieCreation
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +76,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -78,17 +86,21 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.R
 import com.example.core.audio.RedsSoundEngine
+import com.example.ui.components.DnbLaserDivider
+import com.example.ui.components.DnbLedBarStrip
 import com.example.ui.components.EdgeDockHandle
 import com.example.ui.components.EdgeFunctionsSheet
 import com.example.ui.components.RedsAiEmblem
 import com.example.ui.screens.ConversationScreen
 import com.example.ui.screens.HistoryScreen
+import com.example.ui.screens.LiveChatScreen
 import com.example.ui.screens.MemoryScreen
 import com.example.ui.screens.MotionStudioScreen
 import com.example.ui.screens.RedsLoadingScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
+import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.GraphiteDeep
 import com.example.ui.theme.GraphiteElevated
@@ -97,6 +109,7 @@ import com.example.ui.theme.GraphiteSurface
 import com.example.ui.theme.ObsidianBlack
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
+import com.example.ui.viewmodel.LiveChatViewModel
 import com.example.ui.viewmodel.RedsAiViewModel
 import com.example.ui.viewmodel.StudioViewModel
 import kotlinx.coroutines.Dispatchers
@@ -129,7 +142,9 @@ private enum class NavDestination(
 fun RedsAiApp(
     viewModel: RedsAiViewModel,
     studioViewModel: StudioViewModel? = null,
+    liveChatViewModel: LiveChatViewModel? = null,
     showLoadingOnLaunch: Boolean = true,
+    onLaunchLiveChatWindow: ((conversationId: String?, userIdentityHint: String?) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
@@ -138,6 +153,7 @@ fun RedsAiApp(
     var showLaunchSplash by remember(showLoadingOnLaunch) { mutableStateOf(showLoadingOnLaunch) }
     var showEdgeSheet by remember { mutableStateOf(false) }
     var edgeSeedText by remember { mutableStateOf("") }
+    var showLiveChatDialogWindow by rememberSaveable { mutableStateOf(false) }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -159,6 +175,7 @@ fun RedsAiApp(
     val memoryQuery by viewModel.memorySearchQuery.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     val edgeState by viewModel.edgeState.collectAsStateWithLifecycle()
+    val playingItemId by viewModel.playingItemId.collectAsStateWithLifecycle()
 
     LaunchedEffect(feedback) {
         val current = feedback ?: return@LaunchedEffect
@@ -199,6 +216,12 @@ fun RedsAiApp(
         }
     }
 
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        liveChatViewModel?.onMicPermissionUpdated(granted)
+    }
+
     val activeConversation = conversations.firstOrNull { it.id == chatState.activeConversationId }
 
     fun navigateTo(route: String) {
@@ -212,7 +235,37 @@ fun RedsAiApp(
         }
     }
 
-    if (currentRoute != RedsRoutes.ROUTE_DIALOGUE) {
+    fun openLiveChat() {
+        RedsSoundEngine.playEdgeOpen()
+        if (onLaunchLiveChatWindow != null) {
+            onLaunchLiveChatWindow(chatState.activeConversationId, viewModel.currentUserIdentityHint())
+            return
+        }
+        val hasMic = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasMic) {
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+        liveChatViewModel?.startSession(
+            conversationId = chatState.activeConversationId,
+            existingMessages = activeMessages,
+            preferences = preferences,
+            userIdentityHint = viewModel.currentUserIdentityHint(),
+        )
+        showLiveChatDialogWindow = true
+    }
+
+    fun closeLiveChatWindow() {
+        val convId = liveChatViewModel?.endSession()
+        if (convId != null) {
+            viewModel.selectConversation(convId)
+        }
+        showLiveChatDialogWindow = false
+    }
+
+    if (currentRoute != RedsRoutes.ROUTE_DIALOGUE && !showLiveChatDialogWindow) {
         BackHandler {
             navigateTo(RedsRoutes.ROUTE_DIALOGUE)
         }
@@ -233,36 +286,39 @@ fun RedsAiApp(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 if (isCompact) {
-                    NavigationBar(
-                        containerColor = GraphiteDeep,
-                        tonalElevation = 0.dp,
-                    ) {
-                        NavDestination.entries.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTo(dest.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                        contentDescription = stringResource(id = dest.labelRes),
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(id = dest.labelRes),
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = PlatinumText,
-                                    selectedTextColor = PlatinumText,
-                                    indicatorColor = CrimsonContainer,
-                                    unselectedIconColor = SteelText,
-                                    unselectedTextColor = SteelText,
-                                ),
-                                modifier = Modifier.testTag("nav_${dest.route}"),
-                            )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.55f))
+                        NavigationBar(
+                            containerColor = GraphiteDeep,
+                            tonalElevation = 0.dp,
+                        ) {
+                            NavDestination.entries.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateTo(dest.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                            contentDescription = stringResource(id = dest.labelRes),
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = stringResource(id = dest.labelRes),
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = PlatinumText,
+                                        selectedTextColor = CrimsonHover,
+                                        indicatorColor = CrimsonContainer,
+                                        unselectedIconColor = SteelText,
+                                        unselectedTextColor = SteelText,
+                                    ),
+                                    modifier = Modifier.testTag("nav_${dest.route}"),
+                                )
+                            }
                         }
                     }
                 }
@@ -281,7 +337,7 @@ fun RedsAiApp(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier.padding(vertical = 12.dp),
                             ) {
-                                RedsAiEmblem(size = 40.dp)
+                                RedsAiEmblem(size = 40.dp, glow = true)
                                 Spacer(modifier = Modifier.height(12.dp))
                                 FloatingActionButton(
                                     onClick = {
@@ -316,7 +372,7 @@ fun RedsAiApp(
                                 },
                                 colors = NavigationRailItemDefaults.colors(
                                     selectedIconColor = PlatinumText,
-                                    selectedTextColor = PlatinumText,
+                                    selectedTextColor = CrimsonHover,
                                     indicatorColor = CrimsonContainer,
                                     unselectedIconColor = SteelText,
                                     unselectedTextColor = SteelText,
@@ -327,22 +383,32 @@ fun RedsAiApp(
                     }
                 }
 
-                // Expanded tablet / desktop canonical two-pane sidebar when viewing Dialogue
+                // Expanded tablet / desktop canonical DnB rack sidebar when viewing Dialogue
                 if (isExpanded && currentRoute == RedsRoutes.ROUTE_DIALOGUE) {
                     Surface(
                         modifier = Modifier
-                            .width(280.dp)
+                            .width(284.dp)
                             .fillMaxHeight(),
                         color = GraphiteDeep,
                         border = BorderStroke(1.dp, GraphiteOutline),
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = "RECENT DIALOGUES",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = SteelText,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "RECENT DIALOGUES",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AshText,
+                                )
+                                DnbLedBarStrip(activeSegments = 3, totalSegments = 4)
+                            }
+                            DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.4f))
+                            Spacer(modifier = Modifier.height(8.dp))
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(conversations.take(20), key = { it.id }) { conv ->
                                     val isActive = conv.id == chatState.activeConversationId
@@ -355,7 +421,7 @@ fun RedsAiApp(
                                         shape = MaterialTheme.shapes.medium,
                                         border = BorderStroke(
                                             1.dp,
-                                            if (isActive) CrimsonPrimary else Color.Transparent,
+                                            if (isActive) CrimsonPrimary else GraphiteOutline,
                                         ),
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
@@ -409,6 +475,10 @@ fun RedsAiApp(
                                     RedsSoundEngine.playEdgeOpen()
                                     showEdgeSheet = true
                                 },
+                                onOpenLiveChat = ::openLiveChat,
+                                playingMessageId = playingItemId,
+                                onTogglePlayAudio = viewModel::toggleMessageAudioPlayback,
+                                onToggleAutoSpeak = viewModel::setAutoSpeakResponses,
                             )
                         }
 
@@ -517,6 +587,7 @@ fun RedsAiApp(
                                 onDeleteAllLocalData = viewModel::deleteAllLocalData,
                                 onSetSoundEffectsEnabled = viewModel::setSoundEffectsEnabled,
                                 onSetHapticsEnabled = viewModel::setHapticsEnabled,
+                                onSetAutoSpeakResponses = viewModel::setAutoSpeakResponses,
                                 onReplayLoadingScreen = { showLaunchSplash = true },
                             )
                         }
@@ -525,7 +596,7 @@ fun RedsAiApp(
             }
         }
 
-        if (!showLaunchSplash) {
+        if (!showLaunchSplash && !showLiveChatDialogWindow) {
             EdgeDockHandle(
                 onOpen = {
                     val lastAssistant = activeMessages.lastOrNull { !it.isError && it.content.isNotBlank() }?.content.orEmpty()
@@ -564,7 +635,94 @@ fun RedsAiApp(
                     navigateTo(RedsRoutes.ROUTE_DIALOGUE)
                 },
                 onReplayIntro = { showLaunchSplash = true },
+                onOpenLiveChat = ::openLiveChat,
+                playingItemId = playingItemId,
+                onTogglePlayAudio = viewModel::toggleTextAudioPlayback,
             )
+        }
+
+        // Dedicated full-screen native Window host when launched outside MainActivity (e.g., standalone hosts/tests)
+        if (showLiveChatDialogWindow) {
+            Dialog(
+                onDismissRequest = ::closeLiveChatWindow,
+                properties = DialogProperties(
+                    usePlatformDefaultWidth = false,
+                    decorFitsSystemWindows = false,
+                    dismissOnBackPress = true,
+                    dismissOnClickOutside = false,
+                ),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(ObsidianBlack)
+                        .windowInsetsPadding(WindowInsets.safeDrawing),
+                ) {
+                    val liveVm = liveChatViewModel
+                    if (liveVm != null) {
+                        val liveUiState by liveVm.liveState.collectAsStateWithLifecycle()
+                        val playingEntryId by liveVm.playingEntryId.collectAsStateWithLifecycle()
+                        LiveChatScreen(
+                            liveState = liveUiState,
+                            selectedPersona = preferences.liveVoicePersona,
+                            hapticsEnabled = preferences.hapticsEnabled,
+                            onRequestMicPermission = {
+                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            },
+                            onPause = liveVm::pauseSession,
+                            onResume = liveVm::resumeSession,
+                            onInterrupt = liveVm::interruptAssistant,
+                            onCheckIn = liveVm::triggerCheckIn,
+                            onBeginListen = liveVm::beginListeningTurn,
+                            onToggleHandsFree = liveVm::toggleHandsFreeLoop,
+                            onSelectPersona = { persona ->
+                                viewModel.setLiveVoicePersona(persona)
+                                liveVm.selectPersona(persona)
+                            },
+                            onSendTypedTurn = liveVm::sendTurn,
+                            onClose = ::closeLiveChatWindow,
+                            playingEntryId = playingEntryId,
+                            onTogglePlayEntry = liveVm::toggleEntryPlayback,
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(ObsidianBlack)
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Surface(
+                                color = GraphiteSurface,
+                                shape = MaterialTheme.shapes.large,
+                                border = BorderStroke(1.dp, GraphiteOutline),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    RedsAiEmblem(size = 56.dp, glow = true)
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text(
+                                        text = "Live Voice session is not attached.",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = PlatinumText,
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Button(
+                                        onClick = ::closeLiveChatWindow,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = CrimsonPrimary,
+                                        ),
+                                    ) {
+                                        Text("Return to Dialogue")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         AnimatedVisibility(

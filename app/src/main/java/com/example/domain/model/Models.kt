@@ -44,8 +44,8 @@ enum class ProviderCapability(val label: String) {
     ADVANCED_REASONING("Advanced Reasoning"),
     MEMORY("Local & Cloud Memory"),
     AUTHENTICATION("Identity & Auth"),
-    LIVE_AUDIO("Live Audio (Phase 2)"),
-    SPEECH_SYNTHESIS("Speech Synthesis (Phase 2)"),
+    LIVE_AUDIO("Live Voice Chat"),
+    SPEECH_SYNTHESIS("Natural Speech Synthesis"),
     VISION("Visual Understanding (Phase 2)"),
     INTERNET_RESEARCH("Internet Research (Phase 2)"),
     IMAGE_GENERATION("Image Generation (Phase 2)"),
@@ -115,6 +115,27 @@ data class VisualObservationRecord(
     val updatedAt: Long,
 )
 
+enum class LiveVoicePersona(
+    val voiceId: String,
+    val label: String,
+    val description: String,
+    val ttsPitch: Float,
+    val ttsRate: Float,
+) {
+    AOEDE("Aoede", "Aoede · Warm", "Natural, expressive, warm companion voice", 1.02f, 1.00f),
+    PUCK("Puck", "Puck · Lively", "Energetic, quick-witted, conversational cadence", 1.06f, 1.05f),
+    KORE("Kore", "Kore · Calm", "Grounded, steady, deeply attentive cadence", 0.96f, 0.96f),
+    CHARON("Charon", "Charon · Deep", "Rich, calm baritone studio voice", 0.88f, 0.95f),
+}
+
+data class RecalledPastExchange(
+    val conversationId: String,
+    val conversationTitle: String,
+    val role: MessageRole,
+    val content: String,
+    val timestamp: Long,
+)
+
 data class UserPreferences(
     val reasoningMode: ReasoningMode = ReasoningMode.BALANCED,
     val responseTone: ResponseTone = ResponseTone.DIRECT_THOUGHTFUL,
@@ -129,6 +150,8 @@ data class UserPreferences(
     val lastSyncTimestamp: Long = 0L,
     val soundEffectsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
+    val liveVoicePersona: LiveVoicePersona = LiveVoicePersona.AOEDE,
+    val autoSpeakResponses: Boolean = false,
 )
 
 data class ProviderStatus(

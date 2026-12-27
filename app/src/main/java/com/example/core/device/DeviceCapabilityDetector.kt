@@ -66,13 +66,13 @@ class DeviceCapabilityDetector(
             ),
             DeviceCapability(
                 id = "microphone",
-                name = "Microphone (Phase 2 Voice)",
+                name = "Microphone (Live Voice Chat)",
                 hardwareAvailable = hasMic,
                 permissionOrReady = hasMic && micPerm,
                 detail = when {
-                    !hasMic -> "No microphone hardware detected"
-                    micPerm -> "Hardware present · Permission granted"
-                    else -> "Hardware present · Permission deferred until Phase 2"
+                    !hasMic -> "No hardware mic · Adaptive text/TTS voice mode active"
+                    micPerm -> "Hardware present · Live Voice Chat ready"
+                    else -> "Hardware present · Tap Live Chat to enable hands-free voice"
                 },
             ),
             DeviceCapability(

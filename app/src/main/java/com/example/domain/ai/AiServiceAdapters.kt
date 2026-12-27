@@ -10,6 +10,7 @@ import com.example.domain.model.ProviderCapability
 import com.example.domain.model.ProviderSelectionMode
 import com.example.domain.model.ProviderStatus
 import com.example.domain.model.ReasoningMode
+import com.example.domain.model.RecalledPastExchange
 import com.example.domain.model.StoryboardScene
 import com.example.domain.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,9 @@ data class ConversationRequest(
     val preferences: UserPreferences,
     val relevantMemories: List<MemoryItem>,
     val activeProjects: List<ProjectRecord>,
+    val recalledPastExchanges: List<RecalledPastExchange> = emptyList(),
+    val isLiveVoiceSession: Boolean = false,
+    val userIdentityHint: String? = null,
 )
 
 sealed interface AiStreamEvent {

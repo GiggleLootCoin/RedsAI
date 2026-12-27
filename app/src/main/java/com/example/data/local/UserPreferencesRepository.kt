@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.domain.model.LiveVoicePersona
 import com.example.domain.model.ProviderSelectionMode
 import com.example.domain.model.ReasoningMode
 import com.example.domain.model.ResponseTone
@@ -34,6 +35,8 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val LAST_SYNC_AT = longPreferencesKey("last_sync_at")
         val SOUND_EFFECTS_ENABLED = booleanPreferencesKey("sound_effects_enabled")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+        val LIVE_VOICE_PERSONA = stringPreferencesKey("live_voice_persona")
+        val AUTO_SPEAK_RESPONSES = booleanPreferencesKey("auto_speak_responses")
     }
 
     val preferencesFlow: Flow<UserPreferences> = dataStore.data.map { prefs ->
@@ -57,6 +60,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
             lastSyncTimestamp = prefs[Keys.LAST_SYNC_AT] ?: 0L,
             soundEffectsEnabled = prefs[Keys.SOUND_EFFECTS_ENABLED] ?: true,
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
+            liveVoicePersona = enumValues<LiveVoicePersona>().firstOrNull {
+                it.name == prefs[Keys.LIVE_VOICE_PERSONA]
+            } ?: LiveVoicePersona.AOEDE,
+            autoSpeakResponses = prefs[Keys.AUTO_SPEAK_RESPONSES] ?: false,
         )
     }
 
@@ -110,5 +117,13 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
+    }
+
+    suspend fun setLiveVoicePersona(persona: LiveVoicePersona) {
+        dataStore.edit { it[Keys.LIVE_VOICE_PERSONA] = persona.name }
+    }
+
+    suspend fun setAutoSpeakResponses(enabled: Boolean) {
+        dataStore.edit { it[Keys.AUTO_SPEAK_RESPONSES] = enabled }
     }
 }

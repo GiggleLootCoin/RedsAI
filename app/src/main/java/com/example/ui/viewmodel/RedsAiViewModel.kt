@@ -6,8 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.core.audio.RedsSoundEngine
+import com.example.core.audio.VoiceIoBridge
 import com.example.core.device.DeviceCapabilityDetector
 import com.example.core.network.ConnectivityMonitor
+import com.example.data.ai.MemoryLearningEngine
 import com.example.data.local.LocalMemoryRepository
 import com.example.data.local.UserPreferencesRepository
 import com.example.data.sync.AuthResult
@@ -21,6 +23,7 @@ import com.example.domain.ai.EdgeFunctionKind
 import com.example.domain.ai.EdgeFunctionResult
 import com.example.domain.model.Conversation
 import com.example.domain.model.DeviceCapability
+import com.example.domain.model.LiveVoicePersona
 import com.example.domain.model.MemoryCategory
 import com.example.domain.model.MemoryItem
 import com.example.domain.model.Message
@@ -74,6 +77,7 @@ class RedsAiViewModel(
     private val capabilityDetector: DeviceCapabilityDetector,
     private val authAdapter: AuthenticationServiceAdapter,
     private val cloudSyncAdapter: CloudSyncAdapter,
+    private val voiceIo: VoiceIoBridge? = null,
 ) : ViewModel() {
 
     private val _historySearchQuery = MutableStateFlow("")
@@ -98,9 +102,14 @@ class RedsAiViewModel(
     private val _edgeState = MutableStateFlow(EdgeRuntimeState())
     val edgeState: StateFlow<EdgeRuntimeState> = _edgeState.asStateFlow()
 
+    private val learningEngine = MemoryLearningEngine(localRepository, connectivityMonitor)
+
     private var activeStreamJob: Job? = null
 
     val isOnline: StateFlow<Boolean> = connectivityMonitor.isOnline
+
+    private val fallbackPlayingItemId = MutableStateFlow<String?>(null)
+    val playingItemId: StateFlow<String?> = voiceIo?.playingItemId ?: fallbackPlayingItemId.asStateFlow()
 
     val preferences: StateFlow<UserPreferences> = preferencesRepository.preferencesFlow
         .stateIn(
@@ -232,12 +241,14 @@ class RedsAiViewModel(
 
     fun startNewConversation() {
         activeStreamJob?.cancel()
+        voiceIo?.stopSpeaking()
         _chatState.value = ChatUiState(activeConversationId = null)
     }
 
     fun selectConversation(conversationId: String) {
         if (_chatState.value.activeConversationId == conversationId) return
         activeStreamJob?.cancel()
+        voiceIo?.stopSpeaking()
         _chatState.value = ChatUiState(activeConversationId = conversationId)
     }
 
@@ -313,6 +324,11 @@ class RedsAiViewModel(
             } else {
                 emptyList()
             }
+            val recalledCrossChats = if (prefs.includeMemoryContext) {
+                localRepository.recallCrossConversationContext(convId, prompt)
+            } else {
+                emptyList()
+            }
 
             val request = ConversationRequest(
                 userPrompt = prompt,
@@ -320,6 +336,9 @@ class RedsAiViewModel(
                 preferences = prefs,
                 relevantMemories = allMemories,
                 activeProjects = activeProjects,
+                recalledPastExchanges = recalledCrossChats,
+                isLiveVoiceSession = false,
+                userIdentityHint = currentUserIdentityHint(),
             )
 
             try {
@@ -339,9 +358,10 @@ class RedsAiViewModel(
                         is AiStreamEvent.Completed -> {
                             RedsSoundEngine.playComplete()
                             val replyTime = System.currentTimeMillis()
+                            val assistantMsgId = UUID.randomUUID().toString()
                             localRepository.saveMessageAndUpdateConversation(
                                 Message(
-                                    id = UUID.randomUUID().toString(),
+                                    id = assistantMsgId,
                                     conversationId = convId,
                                     role = MessageRole.ASSISTANT,
                                     content = event.fullText,
@@ -352,6 +372,17 @@ class RedsAiViewModel(
                                     updatedAt = replyTime,
                                 ),
                             )
+                            viewModelScope.launch {
+                                learningEngine.learnFromExchange(convId, prompt, event.fullText)
+                            }
+                            if (prefs.autoSpeakResponses && event.fullText.isNotBlank()) {
+                                voiceIo?.speak(
+                                    text = event.fullText,
+                                    persona = prefs.liveVoicePersona,
+                                    flush = true,
+                                    itemId = assistantMsgId,
+                                )
+                            }
                             _chatState.update {
                                 it.copy(
                                     isStreaming = false,
@@ -562,6 +593,45 @@ class RedsAiViewModel(
         viewModelScope.launch { preferencesRepository.setHapticsEnabled(enabled) }
     }
 
+    fun setLiveVoicePersona(persona: LiveVoicePersona) {
+        viewModelScope.launch { preferencesRepository.setLiveVoicePersona(persona) }
+    }
+
+    fun setAutoSpeakResponses(enabled: Boolean) {
+        if (!enabled) voiceIo?.stopSpeaking()
+        viewModelScope.launch { preferencesRepository.setAutoSpeakResponses(enabled) }
+    }
+
+    fun toggleMessageAudioPlayback(message: Message) {
+        toggleTextAudioPlayback(itemId = message.id, text = message.content)
+    }
+
+    fun toggleTextAudioPlayback(itemId: String, text: String) {
+        if (text.isBlank()) return
+        val bridge = voiceIo ?: run {
+            _feedback.value = FeedbackBanner("Audio playback unavailable on this device.", isError = true)
+            return
+        }
+        RedsSoundEngine.playTap()
+        bridge.togglePlayback(
+            itemId = itemId,
+            text = text,
+            persona = preferences.value.liveVoicePersona,
+        )
+    }
+
+    fun stopAudioPlayback() {
+        voiceIo?.stopSpeaking()
+    }
+
+    fun currentUserIdentityHint(): String? {
+        val user = currentUser.value ?: return null
+        return listOfNotNull(user.displayName, user.email)
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
+            .takeIf { it.isNotBlank() }
+    }
+
     fun runEdgeFunction(kind: EdgeFunctionKind, inputText: String) {
         val executor = aiRouter.edgeFunctionExecutor ?: return
         viewModelScope.launch {
@@ -690,10 +760,16 @@ class RedsAiViewModel(
     fun deleteAllLocalData() {
         viewModelScope.launch {
             activeStreamJob?.cancel()
+            voiceIo?.stopSpeaking()
             _chatState.value = ChatUiState()
             localRepository.deleteAllLocalData()
             _feedback.value = FeedbackBanner("All local conversations, memories, and projects deleted.")
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        voiceIo?.stopSpeaking()
     }
 
     private fun deriveConversationTitle(prompt: String): String {
@@ -721,6 +797,7 @@ class RedsAiViewModel(
             capabilityDetector: DeviceCapabilityDetector,
             authAdapter: AuthenticationServiceAdapter,
             cloudSyncAdapter: CloudSyncAdapter,
+            voiceIo: VoiceIoBridge? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -732,6 +809,7 @@ class RedsAiViewModel(
                     capabilityDetector = capabilityDetector,
                     authAdapter = authAdapter,
                     cloudSyncAdapter = cloudSyncAdapter,
+                    voiceIo = voiceIo,
                 ) as T
             }
         }

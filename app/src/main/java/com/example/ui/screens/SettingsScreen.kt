@@ -59,6 +59,8 @@ import com.example.domain.model.ReasoningMode
 import com.example.domain.model.ResponseTone
 import com.example.domain.model.SyncSummary
 import com.example.domain.model.UserPreferences
+import com.example.ui.components.DnbSignalLed
+import com.example.ui.components.DnbSubBassBackdrop
 import com.example.ui.components.SectionHeaderCard
 import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AmberStatus
@@ -69,6 +71,7 @@ import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.ErrorCrimson
 import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
+import com.example.ui.theme.GraphiteOutlineStrong
 import com.example.ui.theme.GraphiteSurface
 import com.example.ui.theme.ObsidianBlack
 import com.example.ui.theme.PlatinumText
@@ -100,18 +103,21 @@ fun SettingsScreen(
     onDeleteAllLocalData: () -> Unit,
     onSetSoundEffectsEnabled: ((Boolean) -> Unit)? = null,
     onSetHapticsEnabled: ((Boolean) -> Unit)? = null,
+    onSetAutoSpeakResponses: ((Boolean) -> Unit)? = null,
     onReplayLoadingScreen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var confirmDeleteLocal by remember { mutableStateOf(false) }
     var confirmDeleteCloud by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ObsidianBlack),
-        contentAlignment = Alignment.TopCenter,
+    DnbSubBassBackdrop(
+        modifier = modifier.fillMaxSize(),
+        intensity = 0.85f,
     ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
         LazyColumn(
             modifier = Modifier
                 .widthIn(max = 820.dp)
@@ -206,9 +212,18 @@ fun SettingsScreen(
                 }
             }
 
-            if (onSetSoundEffectsEnabled != null || onSetHapticsEnabled != null) {
+            if (onSetSoundEffectsEnabled != null || onSetHapticsEnabled != null || onSetAutoSpeakResponses != null) {
                 item {
                     SettingsGroupCard(title = "Experience & Sound") {
+                        if (onSetAutoSpeakResponses != null) {
+                            SettingSwitchRow(
+                                title = "Auto-Speak Text Replies",
+                                subtitle = "Read Red's text dialogue responses aloud automatically",
+                                checked = preferences.autoSpeakResponses,
+                                onCheckedChange = onSetAutoSpeakResponses,
+                                switchTestTag = "auto_speak_switch",
+                            )
+                        }
                         if (onSetSoundEffectsEnabled != null) {
                             SettingSwitchRow(
                                 title = "Tactile Studio Sound",
@@ -413,13 +428,12 @@ fun SettingsScreen(
                                     modifier = Modifier.padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(9.dp)
-                                            .clip(CircleShape)
-                                            .background(dotColor),
+                                    DnbSignalLed(
+                                        color = dotColor,
+                                        pulse = status.health == ProviderHealth.READY || status.health == ProviderHealth.DEGRADED,
+                                        size = 8.dp,
                                     )
-                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = status.capability.label,
@@ -497,6 +511,7 @@ fun SettingsScreen(
             }
         }
     }
+    }
 
     if (confirmDeleteLocal) {
         AlertDialog(
@@ -549,9 +564,9 @@ private fun SettingsGroupCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = GraphiteSurface,
+        color = GraphiteSurface.copy(alpha = 0.94f),
         shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, GraphiteOutline),
+        border = BorderStroke(1.dp, GraphiteOutlineStrong),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -581,6 +596,7 @@ private fun SettingSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean = true,
+    switchTestTag: String? = null,
 ) {
     Row(
         modifier = Modifier
@@ -597,6 +613,7 @@ private fun SettingSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
+            modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier,
         )
     }
 }
