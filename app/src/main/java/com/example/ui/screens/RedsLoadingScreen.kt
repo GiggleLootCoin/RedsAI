@@ -292,24 +292,28 @@ fun RedsLoadingScreen(
             val outerR = minDim * 0.38f
             val innerR = minDim * 0.32f
 
-            // 36-band radial studio spectrum burst around the outer ring
-            val radialBars = 36
-            for (b in 0 until radialBars) {
-                val deg = b * (360f / radialBars) + orbitAngle * 0.35f
-                val rad = deg * (PI / 180.0)
-                val pulse = 0.35f + 0.65f * abs(sin(phase * 1.8f + b * 0.55f))
-                val barStart = outerR + 6f
-                val barEnd = barStart + minDim * 0.045f * pulse
-                drawLine(
-                    color = when {
-                        pulse > 0.85f -> AmberStatus.copy(alpha = 0.8f)
-                        b % 3 == 0 -> CrimsonHover.copy(alpha = 0.85f)
-                        else -> CrimsonPrimary.copy(alpha = 0.65f)
-                    },
-                    start = Offset(cx + barStart * cos(rad).toFloat(), cy + barStart * sin(rad).toFloat()),
-                    end = Offset(cx + barEnd * cos(rad).toFloat(), cy + barEnd * sin(rad).toFloat()),
-                    strokeWidth = 3f,
-                    cap = StrokeCap.Round,
+            // Precision cybernetic telemetry orbit ring with cardinal beacon nodes
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        CrimsonPrimary.copy(alpha = 0.12f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(cx, cy),
+                    radius = outerR * 1.15f,
+                ),
+                radius = outerR * 1.15f,
+                center = Offset(cx, cy),
+            )
+            val beaconAngles = listOf(0f, 90f, 180f, 270f)
+            for (angle in beaconAngles) {
+                val rad = (angle + orbitAngle * 0.25f) * (PI / 180.0)
+                val bx = cx + outerR * cos(rad).toFloat()
+                val by = cy + outerR * sin(rad).toFloat()
+                drawCircle(
+                    color = CrimsonHover,
+                    radius = 3.5f,
+                    center = Offset(bx, by),
                 )
             }
 
@@ -387,29 +391,34 @@ fun RedsLoadingScreen(
                 )
             }
 
-            // Dual-peak VU spectrum analyzer below the emblem
-            val barCount = 31
-            val waveWidth = minDim * 0.62f
-            val waveStartX = cx - waveWidth / 2f
-            val waveBaseY = cy + outerR * 1.12f
-            val spacing = waveWidth / barCount
-            for (b in 0 until barCount) {
-                val distFromCenter = abs(b - barCount / 2f) / (barCount / 2f)
-                val envelope = (1f - distFromCenter * 0.72f).coerceAtLeast(0.16f)
-                val osc = 0.42f + 0.58f * abs(sin(phase * 2.2f + b * 0.5f))
-                val barH = minDim * 0.062f * envelope * osc
-                val bx = waveStartX + b * spacing
-                drawRoundRect(
-                    color = when {
-                        osc > 0.88f && distFromCenter < 0.35f -> AmberStatus
-                        distFromCenter < 0.3f -> CrimsonHover
-                        else -> CrimsonPrimary.copy(alpha = 0.88f)
-                    },
-                    topLeft = Offset(bx, waveBaseY - barH / 2f),
-                    size = Size((spacing * 0.52f).coerceAtLeast(3f), barH),
-                    cornerRadius = CornerRadius(3f, 3f),
-                )
-            }
+            // Precision laser horizon line beneath emblem
+            val horizonW = minDim * 0.58f
+            val horizonY = cy + outerR * 1.08f
+            drawLine(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        CrimsonPrimary.copy(alpha = 0.45f),
+                        PlatinumText.copy(alpha = 0.85f),
+                        CrimsonPrimary.copy(alpha = 0.45f),
+                        Color.Transparent,
+                    ),
+                ),
+                start = Offset(cx - horizonW / 2f, horizonY),
+                end = Offset(cx + horizonW / 2f, horizonY),
+                strokeWidth = 2.dp.toPx(),
+            )
+            // Center telemetry status node
+            drawCircle(
+                color = CrimsonHover,
+                radius = 3.dp.toPx(),
+                center = Offset(cx, horizonY),
+            )
+            drawCircle(
+                color = PlatinumText,
+                radius = 1.5.dp.toPx(),
+                center = Offset(cx, horizonY),
+            )
         }
 
         // 3. Foreground Animated Hero Logo + Studio Initialization HUD

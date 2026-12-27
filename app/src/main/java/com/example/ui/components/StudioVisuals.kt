@@ -47,14 +47,13 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Full-screen studio rack & atmospheric oscilloscope backdrop.
+ * Full-screen studio rack & atmospheric backdrop.
  * Keeps foreground text crisp against obsidian black while injecting technical depth.
  */
 @Composable
 fun StudioAtmosphericBackdrop(
     modifier: Modifier = Modifier,
     intensity: Float = 1f,
-    showOscilloscopeWave: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val safeIntensity = intensity.coerceIn(0.2f, 1.5f)
@@ -103,43 +102,36 @@ fun StudioAtmosphericBackdrop(
                     }
                 }
 
-                // Bottom-edge ambient crimson horizon + wave trace
+                // Bottom-edge ambient crimson horizon
                 drawRect(
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             Color.Transparent,
                             CrimsonDeep.copy(alpha = 0.12f * safeIntensity),
                         ),
-                        startY = h * 0.65f,
+                        startY = h * 0.70f,
                         endY = h,
                     ),
                 )
 
-                if (showOscilloscopeWave && w > 0f && h > 0f) {
-                    val baseY = h * 0.88f
-                    val amp = 14.dp.toPx() * safeIntensity
-                    val wavePath = Path().apply {
-                        moveTo(0f, baseY)
-                        val steps = 48
-                        for (i in 0..steps) {
-                            val t = i.toFloat() / steps.toFloat()
-                            val px = w * t
-                            val env = sin(t * PI).toFloat()
-                            val py = baseY + sin(t * PI * 6.0).toFloat() * amp * env
-                            lineTo(px, py)
-                        }
-                    }
-                    drawPath(
-                        path = wavePath,
+                // Sleek ambient laser horizon rule
+                if (w > 0f && h > 0f) {
+                    val horizonY = h * 0.95f
+                    drawLine(
                         brush = Brush.horizontalGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                CrimsonPrimary.copy(alpha = 0.22f * safeIntensity),
-                                CrimsonHover.copy(alpha = 0.26f * safeIntensity),
+                                CrimsonPrimary.copy(alpha = 0.18f * safeIntensity),
+                                CrimsonHover.copy(alpha = 0.28f * safeIntensity),
+                                PlatinumText.copy(alpha = 0.22f * safeIntensity),
+                                CrimsonHover.copy(alpha = 0.28f * safeIntensity),
+                                CrimsonPrimary.copy(alpha = 0.18f * safeIntensity),
                                 Color.Transparent,
                             ),
                         ),
-                        style = Stroke(width = 1.6.dp.toPx()),
+                        start = Offset(w * 0.12f, horizonY),
+                        end = Offset(w * 0.88f, horizonY),
+                        strokeWidth = 1.dp.toPx(),
                     )
                 }
             },

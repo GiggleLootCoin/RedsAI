@@ -83,7 +83,6 @@ import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.StudioLaserDivider
 import com.example.ui.components.StudioLedBarStrip
 import com.example.ui.components.StudioSignalLed
-import com.example.ui.components.StudioSpectrumEqualizer
 import com.example.ui.components.FormattedMessageText
 import com.example.ui.components.OfflineLocalBanner
 import com.example.ui.components.ProviderStatusChip
@@ -583,9 +582,9 @@ private fun WelcomeDialogueView(
                 style = MaterialTheme.typography.labelSmall,
                 color = CrimsonHover,
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            StudioSpectrumEqualizer(barCount = 16, isActive = true, energy = 0.62f, barHeight = 16.dp)
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.65f), modifier = Modifier.width(220.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = "Independent personal AI engineered for sharp reasoning, natural live voice windows, and lifelong local memory.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -743,7 +742,7 @@ private fun MessageItemRow(
                             color = if (isUser) CrimsonHover else AshText,
                         )
                         if (isPlayingAudio) {
-                            StudioSpectrumEqualizer(barCount = 6, isActive = true, barHeight = 11.dp)
+                            StudioLedBarStrip(activeSegments = 4, totalSegments = 4)
                         }
                     }
                     Text(
@@ -879,7 +878,7 @@ private fun StreamingAssistantBubble(
                     color = CrimsonHover,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                StudioSpectrumEqualizer(barCount = 8, isActive = true, barHeight = 12.dp)
+                StudioLedBarStrip(activeSegments = 4, totalSegments = 4)
             }
             Spacer(modifier = Modifier.height(8.dp))
             AnimatedVisibility(visible = streamingText.isBlank()) {

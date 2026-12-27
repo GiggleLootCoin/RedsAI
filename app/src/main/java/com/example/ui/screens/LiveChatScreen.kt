@@ -93,7 +93,6 @@ import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.StudioLaserDivider
 import com.example.ui.components.StudioLedBarStrip
 import com.example.ui.components.StudioSignalLed
-import com.example.ui.components.StudioSpectrumEqualizer
 import com.example.ui.components.RedsAiEmblem
 import com.example.ui.theme.AmberStatus
 import com.example.ui.theme.AshText
@@ -232,11 +231,9 @@ fun LiveChatScreen(
                                 }
                             }
                             if (!compactVertical) {
-                                StudioSpectrumEqualizer(
-                                    barCount = 9,
-                                    isActive = activeSpectrum,
-                                    energy = (0.45f + liveState.audioEnergy).coerceIn(0.3f, 1f),
-                                    barHeight = 16.dp,
+                                StudioLedBarStrip(
+                                    activeSegments = if (activeSpectrum) 5 else 2,
+                                    totalSegments = 6,
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                             }
@@ -413,11 +410,10 @@ fun LiveChatScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    StudioSpectrumEqualizer(
-                        barCount = 10,
-                        isActive = activeSpectrum,
-                        energy = (0.4f + liveState.audioEnergy).coerceIn(0.25f, 1f),
-                        barHeight = 14.dp,
+                    StudioSignalLed(
+                        color = if (activeSpectrum) CrimsonHover else EmeraldStatus,
+                        pulse = activeSpectrum,
+                        size = 8.dp,
                     )
                     Text(
                         text = liveState.statusDetail,
@@ -694,11 +690,10 @@ private fun LiveTranscriptBubble(
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isUser) CrimsonHover else AshText,
                     )
-                    if (isPlayingAudio) {
-                        StudioSpectrumEqualizer(barCount = 6, isActive = true, barHeight = 11.dp)
-                    } else {
-                        StudioLedBarStrip(activeSegments = if (isUser) 3 else 4, totalSegments = 4)
-                    }
+                    StudioLedBarStrip(
+                        activeSegments = if (isPlayingAudio) 4 else if (isUser) 3 else 4,
+                        totalSegments = 4,
+                    )
                     if (onTogglePlay != null) {
                         IconButton(
                             onClick = onTogglePlay,
@@ -786,31 +781,31 @@ private fun StudioSubBassReactorOrb(
             radius = size.minDimension * 0.5f,
         )
 
-        // 24-segment circular harmonic spectrum spikes around perimeter
-        val barCount = 24
-        val spikeBaseR = baseRadius * (1.13f + activeBoost * 0.35f)
-        for (i in 0 until barCount) {
-            val angleDeg = i * (360f / barCount) + sweepAngle * 0.25f
+        // Concentric precision cybernetic orbital rings
+        val ring1 = baseRadius * (1.14f + activeBoost * 0.22f)
+        val ring2 = baseRadius * (1.28f + activeBoost * 0.32f)
+        drawCircle(
+            color = CrimsonPrimary.copy(alpha = if (phase == LiveVoicePhase.PAUSED) 0.18f else 0.52f),
+            radius = ring1,
+            center = center,
+            style = Stroke(width = 1.6.dp.toPx()),
+        )
+        drawCircle(
+            color = CrimsonHover.copy(alpha = if (phase == LiveVoicePhase.PAUSED) 0.10f else 0.30f),
+            radius = ring2,
+            center = center,
+            style = Stroke(width = 1.dp.toPx()),
+        )
+        // 4 cardinal orbital beacon dots
+        for (i in 0 until 4) {
+            val angleDeg = i * 90f + sweepAngle * 0.5f
             val rad = angleDeg * (PI / 180.0)
-            val harmonic = abs(sin(phaseAngle + i * 0.65f))
-            val lenFactor = when (phase) {
-                LiveVoicePhase.SPEAKING -> 0.14f + 0.26f * harmonic
-                LiveVoicePhase.LISTENING -> 0.10f + 0.22f * harmonic * (0.5f + energy)
-                LiveVoicePhase.THINKING -> 0.10f + 0.16f * harmonic
-                LiveVoicePhase.PAUSED -> 0.04f
-                else -> 0.06f + 0.08f * harmonic
-            }
-            val outerR = spikeBaseR + baseRadius * lenFactor
-            val sx = center.x + spikeBaseR * cos(rad).toFloat()
-            val sy = center.y + spikeBaseR * sin(rad).toFloat()
-            val ex = center.x + outerR * cos(rad).toFloat()
-            val ey = center.y + outerR * sin(rad).toFloat()
-            drawLine(
-                color = if (i % 4 == 0) CrimsonHover else CrimsonPrimary.copy(alpha = 0.8f),
-                start = Offset(sx, sy),
-                end = Offset(ex, ey),
-                strokeWidth = 2.2.dp.toPx(),
-                cap = StrokeCap.Round,
+            val bx = center.x + ring1 * cos(rad).toFloat()
+            val by = center.y + ring1 * sin(rad).toFloat()
+            drawCircle(
+                color = PlatinumText,
+                radius = 2.dp.toPx(),
+                center = Offset(bx, by),
             )
         }
 

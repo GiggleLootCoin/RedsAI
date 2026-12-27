@@ -151,7 +151,7 @@ fun StudioPreviewPlayer(
                         color = CrimsonPrimary,
                     )
                 }
-                StudioSpectrumEqualizer(barCount = 8, isActive = isPlaying, barHeight = 12.dp)
+                StudioLedBarStrip(activeSegments = if (isPlaying) 5 else 2, totalSegments = 6)
                 Text(
                     text = "${targetW}x$targetH · ${spec.fps} FPS · ${spec.format.extension.uppercase()}",
                     style = MaterialTheme.typography.labelSmall,

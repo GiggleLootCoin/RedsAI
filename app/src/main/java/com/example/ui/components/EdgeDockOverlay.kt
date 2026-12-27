@@ -456,7 +456,7 @@ fun EdgeFunctionsSheet(
                         }
                         if (isPlayingEdge) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            StudioSpectrumEqualizer(barCount = 14, isActive = true, barHeight = 12.dp)
+                            StudioLedBarStrip(activeSegments = 4, totalSegments = 4)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         FormattedMessageText(
