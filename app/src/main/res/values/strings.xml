@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Red\'s AI</string>
+    <string name="brand_tagline">INTELLIGENCE · UNDERSTANDING · CONVERSATION</string>
+    <string name="nav_chat">Dialogue</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_history">History</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_settings">System</string>
+    <string name="new_conversation">New Dialogue</string>
+    <string name="send_message">Send message</string>
+    <string name="offline_banner_title">Offline · Local-First Mode</string>
+    <string name="offline_banner_subtitle">Your conversations, memories, and projects remain fully accessible offline.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+</resources>

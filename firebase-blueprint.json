@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "SyncedConversation": {
+      "title": "SyncedConversation",
+      "description": "User conversation metadata synchronized optionally from local-first storage.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "title": { "type": "string", "description": "Conversation title" },
+        "preview": { "type": "string", "description": "Latest message preview" },
+        "projectId": { "type": "string", "description": "Optional linked project ID" },
+        "pinned": { "type": "boolean", "description": "Whether conversation is pinned" },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for conflict resolution" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "title", "preview", "pinned", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "SyncedMessage": {
+      "title": "SyncedMessage",
+      "description": "Individual message belonging to a synced conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "conversationId": { "type": "string", "description": "Parent conversation ID" },
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT", "SYSTEM"], "description": "Message speaker role" },
+        "content": { "type": "string", "description": "Message text content" },
+        "reasoningMode": { "type": "string", "enum": ["BALANCED", "DEEP_REASONING", "CONCISE"], "description": "Reasoning mode used" },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for ordering and conflict resolution" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "conversationId", "role", "content", "reasoningMode", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "SyncedMemory": {
+      "title": "SyncedMemory",
+      "description": "User-approved personal memory synchronized optionally across devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "title": { "type": "string", "description": "Memory title" },
+        "content": { "type": "string", "description": "Memory content" },
+        "category": { "type": "string", "enum": ["PREFERENCE", "FACT", "PROJECT_NOTE", "VISUAL_OBSERVATION", "PRINCIPLE"], "description": "Memory category" },
+        "importance": { "type": "integer", "description": "Importance weight 1-5" },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for conflict resolution" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "title", "content", "category", "importance", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "SyncedProject": {
+      "title": "SyncedProject",
+      "description": "User project context synchronized optionally across devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "name": { "type": "string", "description": "Project name" },
+        "description": { "type": "string", "description": "Project summary" },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED", "ARCHIVED"], "description": "Project status" },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for conflict resolution" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "name", "description", "status", "clientUpdatedAt", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/SyncedConversation" },
+      "description": "Optional cloud backup of user conversations."
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SyncedMessage" },
+      "description": "Messages inside a synced user conversation."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/SyncedMemory" },
+      "description": "User-approved personal memories synchronized to cloud."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/SyncedProject" },
+      "description": "User project records synchronized to cloud."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Red's AI",
+  "description": "Personal independent AI companion with local-first memory, deep reasoning, and optional cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
