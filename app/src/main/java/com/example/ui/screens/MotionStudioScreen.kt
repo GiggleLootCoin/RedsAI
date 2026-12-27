@@ -76,7 +76,7 @@ import com.example.domain.model.StudioAspectRatio
 import com.example.domain.model.StudioGenerationState
 import com.example.domain.model.StudioInputMode
 import com.example.domain.model.StudioQualityPreset
-import com.example.ui.components.DnbSubBassBackdrop
+import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.SectionHeaderCard
 import com.example.ui.components.StudioPreviewPlayer
 import com.example.ui.components.formatRelativeTimestamp
@@ -173,7 +173,7 @@ fun MotionStudioScreen(
 
     val spec = uiState.toProjectSpec()
 
-    DnbSubBassBackdrop(
+    StudioAtmosphericBackdrop(
         modifier = modifier.fillMaxSize(),
         intensity = 0.95f,
     ) {

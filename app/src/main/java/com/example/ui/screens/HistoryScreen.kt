@@ -51,7 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.Conversation
 import com.example.domain.model.SyncItemStatus
-import com.example.ui.components.DnbSubBassBackdrop
+import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.SectionHeaderCard
 import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AshText
@@ -84,7 +84,7 @@ fun HistoryScreen(
     var renameText by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<Conversation?>(null) }
 
-    DnbSubBassBackdrop(
+    StudioAtmosphericBackdrop(
         modifier = modifier.fillMaxSize(),
         intensity = 0.85f,
     ) {

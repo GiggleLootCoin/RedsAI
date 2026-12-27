@@ -59,8 +59,8 @@ import com.example.domain.model.ReasoningMode
 import com.example.domain.model.ResponseTone
 import com.example.domain.model.SyncSummary
 import com.example.domain.model.UserPreferences
-import com.example.ui.components.DnbSignalLed
-import com.example.ui.components.DnbSubBassBackdrop
+import com.example.ui.components.StudioSignalLed
+import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.SectionHeaderCard
 import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AmberStatus
@@ -110,7 +110,7 @@ fun SettingsScreen(
     var confirmDeleteLocal by remember { mutableStateOf(false) }
     var confirmDeleteCloud by remember { mutableStateOf(false) }
 
-    DnbSubBassBackdrop(
+    StudioAtmosphericBackdrop(
         modifier = modifier.fillMaxSize(),
         intensity = 0.85f,
     ) {
@@ -428,7 +428,7 @@ fun SettingsScreen(
                                     modifier = Modifier.padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    DnbSignalLed(
+                                    StudioSignalLed(
                                         color = dotColor,
                                         pulse = status.health == ProviderHealth.READY || status.health == ProviderHealth.DEGRADED,
                                         size = 8.dp,

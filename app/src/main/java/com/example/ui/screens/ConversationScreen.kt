@@ -79,11 +79,11 @@ import com.example.domain.model.ProviderHealth
 import com.example.domain.model.ProviderStatus
 import com.example.domain.model.ReasoningMode
 import com.example.domain.model.UserPreferences
-import com.example.ui.components.DnbLaserDivider
-import com.example.ui.components.DnbLedBarStrip
-import com.example.ui.components.DnbSignalLed
-import com.example.ui.components.DnbSpectrumEqualizer
-import com.example.ui.components.DnbSubBassBackdrop
+import com.example.ui.components.StudioAtmosphericBackdrop
+import com.example.ui.components.StudioLaserDivider
+import com.example.ui.components.StudioLedBarStrip
+import com.example.ui.components.StudioSignalLed
+import com.example.ui.components.StudioSpectrumEqualizer
 import com.example.ui.components.FormattedMessageText
 import com.example.ui.components.OfflineLocalBanner
 import com.example.ui.components.ProviderStatusChip
@@ -156,7 +156,7 @@ fun ConversationScreen(
         }
     }
 
-    DnbSubBassBackdrop(
+    StudioAtmosphericBackdrop(
         modifier = modifier
             .fillMaxSize()
             .imePadding(),
@@ -166,7 +166,7 @@ fun ConversationScreen(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // DnB Master Deck Header
+            // Studio Master Deck Header
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = GraphiteDeep.copy(alpha = 0.95f),
@@ -231,7 +231,7 @@ fun ConversationScreen(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    DnbSignalLed(color = CrimsonHover, size = 6.dp)
+                                    StudioSignalLed(color = CrimsonHover, size = 6.dp)
                                     Spacer(modifier = Modifier.width(5.dp))
                                     Icon(
                                         imageVector = Icons.Filled.GraphicEq,
@@ -261,7 +261,7 @@ fun ConversationScreen(
                             )
                         }
                     }
-                    DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.75f))
+                    StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.75f))
                 }
             }
 
@@ -328,7 +328,7 @@ fun ConversationScreen(
                 }
             }
 
-            // DnB Console Fader / Composer Deck
+            // Studio Console Fader / Composer Deck
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = GraphiteDeep.copy(alpha = 0.96f),
@@ -338,7 +338,7 @@ fun ConversationScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.45f))
+                    StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.45f))
                     Column(
                         modifier = Modifier
                             .widthIn(max = 820.dp)
@@ -584,7 +584,7 @@ private fun WelcomeDialogueView(
                 color = CrimsonHover,
             )
             Spacer(modifier = Modifier.height(10.dp))
-            DnbSpectrumEqualizer(barCount = 16, isActive = true, energy = 0.62f, barHeight = 16.dp)
+            StudioSpectrumEqualizer(barCount = 16, isActive = true, energy = 0.62f, barHeight = 16.dp)
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "Independent personal AI engineered for sharp reasoning, natural live voice windows, and lifelong local memory.",
@@ -638,7 +638,7 @@ private fun WelcomeDialogueView(
                                 color = PlatinumText,
                             )
                         }
-                        DnbLedBarStrip(activeSegments = 4, totalSegments = 5)
+                        StudioLedBarStrip(activeSegments = 4, totalSegments = 5)
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -743,7 +743,7 @@ private fun MessageItemRow(
                             color = if (isUser) CrimsonHover else AshText,
                         )
                         if (isPlayingAudio) {
-                            DnbSpectrumEqualizer(barCount = 6, isActive = true, barHeight = 11.dp)
+                            StudioSpectrumEqualizer(barCount = 6, isActive = true, barHeight = 11.dp)
                         }
                     }
                     Text(
@@ -879,7 +879,7 @@ private fun StreamingAssistantBubble(
                     color = CrimsonHover,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                DnbSpectrumEqualizer(barCount = 8, isActive = true, barHeight = 12.dp)
+                StudioSpectrumEqualizer(barCount = 8, isActive = true, barHeight = 12.dp)
             }
             Spacer(modifier = Modifier.height(8.dp))
             AnimatedVisibility(visible = streamingText.isBlank()) {

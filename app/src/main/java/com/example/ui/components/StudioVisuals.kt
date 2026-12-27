@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -48,11 +47,11 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * Full-screen DnB sound-system rack & sub-bass oscilloscope backdrop.
+ * Full-screen studio rack & atmospheric oscilloscope backdrop.
  * Keeps foreground text crisp against obsidian black while injecting technical depth.
  */
 @Composable
-fun DnbSubBassBackdrop(
+fun StudioAtmosphericBackdrop(
     modifier: Modifier = Modifier,
     intensity: Float = 1f,
     showOscilloscopeWave: Boolean = true,
@@ -66,7 +65,7 @@ fun DnbSubBassBackdrop(
                 val w = size.width
                 val h = size.height
 
-                // Sub-bass upper-center radial stage wash
+                // Upper-center radial stage wash
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -104,7 +103,7 @@ fun DnbSubBassBackdrop(
                     }
                 }
 
-                // Bottom-edge ambient sub-bass crimson horizon + wave trace
+                // Bottom-edge ambient crimson horizon + wave trace
                 drawRect(
                     brush = Brush.verticalGradient(
                         colors = listOf(
@@ -149,10 +148,10 @@ fun DnbSubBassBackdrop(
 }
 
 /**
- * Animated DnB VU / Harmonic Spectrum Equalizer strip for headers, live voice, and active audio playback.
+ * Animated Studio VU / Harmonic Spectrum Equalizer strip for headers, live voice, and active audio playback.
  */
 @Composable
-fun DnbSpectrumEqualizer(
+fun StudioSpectrumEqualizer(
     barCount: Int = 12,
     isActive: Boolean = true,
     energy: Float = 0.65f,
@@ -161,7 +160,7 @@ fun DnbSpectrumEqualizer(
     barHeight: Dp = 18.dp,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "dnb_eq")
+    val transition = rememberInfiniteTransition(label = "studio_eq")
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = (2.0 * PI).toFloat(),
@@ -210,17 +209,17 @@ fun DnbSpectrumEqualizer(
 }
 
 /**
- * Glowing DnB status LED with halo bloom.
+ * Glowing studio status LED with halo bloom.
  */
 @Composable
-fun DnbSignalLed(
+fun StudioSignalLed(
     color: Color = EmeraldStatus,
     pulse: Boolean = true,
     size: Dp = 8.dp,
     modifier: Modifier = Modifier,
 ) {
     val alpha = if (pulse) {
-        val t = rememberInfiniteTransition(label = "dnb_led")
+        val t = rememberInfiniteTransition(label = "studio_led")
         val a by t.animateFloat(
             initialValue = 0.55f,
             targetValue = 1f,
@@ -259,10 +258,10 @@ fun DnbSignalLed(
 }
 
 /**
- * Thin glowing DnB laser-crimson divider line beneath headers or above footers.
+ * Thin glowing studio laser-crimson divider line beneath headers or above footers.
  */
 @Composable
-fun DnbLaserDivider(
+fun StudioLaserDivider(
     modifier: Modifier = Modifier,
     accentColor: Color = CrimsonPrimary,
 ) {
@@ -288,7 +287,7 @@ fun DnbLaserDivider(
  * Compact segmented hardware LED badge row (static minimal footprint).
  */
 @Composable
-fun DnbLedBarStrip(
+fun StudioLedBarStrip(
     activeSegments: Int = 5,
     totalSegments: Int = 6,
     modifier: Modifier = Modifier,

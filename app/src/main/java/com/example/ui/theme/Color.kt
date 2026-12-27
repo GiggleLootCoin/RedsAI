@@ -2,7 +2,7 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// DnB Sub-Bass Obsidian & Carbon Chassis Hierarchy
+// Studio Obsidian & Carbon Chassis Hierarchy
 val ObsidianBlack = Color(0xFF030406)
 val ObsidianVelvet = Color(0xFF06070B)
 val GraphiteDeep = Color(0xFF090B10)
@@ -12,7 +12,7 @@ val GraphiteHighest = Color(0xFF1E2433)
 val GraphiteOutline = Color(0xFF282E40)
 val GraphiteOutlineStrong = Color(0xFF3E465E)
 
-// High-Voltage Laser Crimson & Ruby DnB Accent Palette
+// High-Voltage Laser Crimson & Ruby Studio Accent Palette
 val CrimsonPrimary = Color(0xFFFF1744)
 val CrimsonHover = Color(0xFFFF4569)
 val CrimsonDeep = Color(0xFF9E0B26)

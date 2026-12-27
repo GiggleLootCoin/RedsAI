@@ -86,8 +86,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.R
 import com.example.core.audio.RedsSoundEngine
-import com.example.ui.components.DnbLaserDivider
-import com.example.ui.components.DnbLedBarStrip
+import com.example.ui.components.StudioLaserDivider
+import com.example.ui.components.StudioLedBarStrip
 import com.example.ui.components.EdgeDockHandle
 import com.example.ui.components.EdgeFunctionsSheet
 import com.example.ui.components.RedsAiEmblem
@@ -287,7 +287,7 @@ fun RedsAiApp(
             bottomBar = {
                 if (isCompact) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.55f))
+                        StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.55f))
                         NavigationBar(
                             containerColor = GraphiteDeep,
                             tonalElevation = 0.dp,
@@ -383,7 +383,7 @@ fun RedsAiApp(
                     }
                 }
 
-                // Expanded tablet / desktop canonical DnB rack sidebar when viewing Dialogue
+                // Expanded tablet / desktop canonical studio rack sidebar when viewing Dialogue
                 if (isExpanded && currentRoute == RedsRoutes.ROUTE_DIALOGUE) {
                     Surface(
                         modifier = Modifier
@@ -405,9 +405,9 @@ fun RedsAiApp(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = AshText,
                                 )
-                                DnbLedBarStrip(activeSegments = 3, totalSegments = 4)
+                                StudioLedBarStrip(activeSegments = 3, totalSegments = 4)
                             }
-                            DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.4f))
+                            StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.4f))
                             Spacer(modifier = Modifier.height(8.dp))
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(conversations.take(20), key = { it.id }) { conv ->

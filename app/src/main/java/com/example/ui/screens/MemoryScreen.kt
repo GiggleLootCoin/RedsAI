@@ -53,7 +53,7 @@ import com.example.domain.model.MemoryCategory
 import com.example.domain.model.MemoryItem
 import com.example.domain.model.ProjectRecord
 import com.example.domain.model.VisualObservationRecord
-import com.example.ui.components.DnbSubBassBackdrop
+import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.SectionHeaderCard
 import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AshText
@@ -95,7 +95,7 @@ fun MemoryScreen(
     var showAddProjectDialog by remember { mutableStateOf(false) }
     var showAddVisualDialog by remember { mutableStateOf(false) }
 
-    DnbSubBassBackdrop(
+    StudioAtmosphericBackdrop(
         modifier = modifier.fillMaxSize(),
         intensity = 0.85f,
     ) {

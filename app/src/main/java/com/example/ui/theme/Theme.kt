@@ -40,7 +40,7 @@ private val RedsDarkColorScheme = darkColorScheme(
     onErrorContainer = OnCrimsonContainer,
 )
 
-// Precision industrial DnB hardware rack corner geometry
+// Precision industrial studio hardware rack corner geometry
 val RedsAiShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(6.dp),

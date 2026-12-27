@@ -65,7 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.example.R
-import com.example.ui.components.DnbSignalLed
+import com.example.ui.components.StudioSignalLed
 import com.example.ui.theme.AmberStatus
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonDeep
@@ -85,9 +85,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Ultra-HD DnB Sound-System Launch Deck built around the full 1254x1254 Red's AI emblem:
+ * Ultra-HD Studio Launch Deck built around the full 1254x1254 Red's AI emblem:
  * - Animated layered logo backdrop + precision frequency rack grid
- * - 36-band radial DnB bass spectrum analyzer & counter-rotating laser telemetry rings
+ * - 36-band radial harmonic spectrum analyzer & counter-rotating laser telemetry rings
  * - 3D-tilting, bass-reactive hero emblem with sweep glow & specular glint
  */
 @Composable
@@ -118,7 +118,7 @@ fun RedsLoadingScreen(
         onFinished()
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "reds_dnb_loading")
+    val infiniteTransition = rememberInfiniteTransition(label = "reds_studio_loading")
 
     val bgScale by infiniteTransition.animateFloat(
         initialValue = 1.24f,
@@ -253,7 +253,7 @@ fun RedsLoadingScreen(
                 },
         )
 
-        // 2. DnB rack grid + sub-bass radial spotlight + 36-band radial analyzer + spectrum bars
+        // 2. Studio rack grid + sub-bass radial spotlight + 36-band radial analyzer + spectrum bars
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
@@ -292,7 +292,7 @@ fun RedsLoadingScreen(
             val outerR = minDim * 0.38f
             val innerR = minDim * 0.32f
 
-            // 36-band radial DnB bass spectrum burst around the outer ring
+            // 36-band radial studio spectrum burst around the outer ring
             val radialBars = 36
             for (b in 0 until radialBars) {
                 val deg = b * (360f / radialBars) + orbitAngle * 0.35f
@@ -412,7 +412,7 @@ fun RedsLoadingScreen(
             }
         }
 
-        // 3. Foreground Animated Hero Logo + DnB Initialization HUD
+        // 3. Foreground Animated Hero Logo + Studio Initialization HUD
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -433,7 +433,7 @@ fun RedsLoadingScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        DnbSignalLed(color = EmeraldStatus, size = 6.dp)
+                        StudioSignalLed(color = EmeraldStatus, size = 6.dp)
                         Text(
                             text = "RED'S AI // SUB-CORE",
                             style = MaterialTheme.typography.labelSmall,
@@ -574,7 +574,7 @@ fun RedsLoadingScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "LOCAL-FIRST // DNB AUDIO & MEDIA CORE",
+                    text = "LOCAL-FIRST // PERSONAL AI STUDIO CORE",
                     style = MaterialTheme.typography.labelSmall,
                     color = SteelText,
                 )

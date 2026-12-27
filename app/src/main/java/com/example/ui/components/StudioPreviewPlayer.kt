@@ -144,14 +144,14 @@ fun StudioPreviewPlayer(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    DnbSignalLed(color = CrimsonPrimary, pulse = isPlaying, size = 6.dp)
+                    StudioSignalLed(color = CrimsonPrimary, pulse = isPlaying, size = 6.dp)
                     Text(
                         text = "LIVE DECK // PREVIEW",
                         style = MaterialTheme.typography.labelSmall,
                         color = CrimsonPrimary,
                     )
                 }
-                DnbSpectrumEqualizer(barCount = 8, isActive = isPlaying, barHeight = 12.dp)
+                StudioSpectrumEqualizer(barCount = 8, isActive = isPlaying, barHeight = 12.dp)
                 Text(
                     text = "${targetW}x$targetH · ${spec.fps} FPS · ${spec.format.extension.uppercase()}",
                     style = MaterialTheme.typography.labelSmall,

@@ -89,11 +89,11 @@ import com.example.data.ai.LiveTranscriptEntry
 import com.example.data.ai.LiveVoicePhase
 import com.example.domain.model.LiveVoicePersona
 import com.example.domain.model.MessageRole
-import com.example.ui.components.DnbLaserDivider
-import com.example.ui.components.DnbLedBarStrip
-import com.example.ui.components.DnbSignalLed
-import com.example.ui.components.DnbSpectrumEqualizer
-import com.example.ui.components.DnbSubBassBackdrop
+import com.example.ui.components.StudioAtmosphericBackdrop
+import com.example.ui.components.StudioLaserDivider
+import com.example.ui.components.StudioLedBarStrip
+import com.example.ui.components.StudioSignalLed
+import com.example.ui.components.StudioSpectrumEqualizer
 import com.example.ui.components.RedsAiEmblem
 import com.example.ui.theme.AmberStatus
 import com.example.ui.theme.AshText
@@ -157,7 +157,7 @@ fun LiveChatScreen(
         liveState.phase == LiveVoicePhase.THINKING ||
         playingEntryId != null
 
-    DnbSubBassBackdrop(
+    StudioAtmosphericBackdrop(
         modifier = modifier
             .fillMaxSize()
             .imePadding()
@@ -172,7 +172,7 @@ fun LiveChatScreen(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // DnB Dedicated Live Window Console Header
+                // Dedicated Live Window Console Header
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = GraphiteDeep.copy(alpha = 0.96f),
@@ -216,7 +216,7 @@ fun LiveChatScreen(
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    DnbSignalLed(
+                                    StudioSignalLed(
                                         color = tierColor,
                                         pulse = !liveState.isPaused,
                                         size = 6.dp,
@@ -232,7 +232,7 @@ fun LiveChatScreen(
                                 }
                             }
                             if (!compactVertical) {
-                                DnbSpectrumEqualizer(
+                                StudioSpectrumEqualizer(
                                     barCount = 9,
                                     isActive = activeSpectrum,
                                     energy = (0.45f + liveState.audioEnergy).coerceIn(0.3f, 1f),
@@ -251,7 +251,7 @@ fun LiveChatScreen(
                                 )
                             }
                         }
-                        DnbLaserDivider(accentColor = CrimsonPrimary)
+                        StudioLaserDivider(accentColor = CrimsonPrimary)
                     }
                 }
 
@@ -358,7 +358,7 @@ fun LiveChatScreen(
                     }
                 }
 
-                // Interactive DnB Sub-Bass Reactor Core Orb
+                // Interactive Studio Harmonic Reactor Core Orb
                 Box(
                     modifier = Modifier
                         .padding(vertical = if (compactVertical) 2.dp else 4.dp)
@@ -375,7 +375,7 @@ fun LiveChatScreen(
                         .testTag("live_voice_orb"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    DnbSubBassReactorOrb(
+                    StudioSubBassReactorOrb(
                         phase = liveState.phase,
                         energy = liveState.audioEnergy,
                         modifier = Modifier.fillMaxSize(),
@@ -413,7 +413,7 @@ fun LiveChatScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    DnbSpectrumEqualizer(
+                    StudioSpectrumEqualizer(
                         barCount = 10,
                         isActive = activeSpectrum,
                         energy = (0.4f + liveState.audioEnergy).coerceIn(0.25f, 1f),
@@ -430,7 +430,7 @@ fun LiveChatScreen(
 
                 Spacer(modifier = Modifier.height(if (compactVertical) 4.dp else 8.dp))
 
-                // DnB Studio Console Transport Deck: Pause/Resume, Interrupt, Chime In
+                // Studio Console Transport Deck: Pause/Resume, Interrupt, Chime In
                 Row(
                     modifier = Modifier
                         .widthIn(max = 820.dp)
@@ -519,7 +519,7 @@ fun LiveChatScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        DnbSignalLed(color = CrimsonHover, size = 7.dp)
+                                        StudioSignalLed(color = CrimsonHover, size = 7.dp)
                                         Text(
                                             text = "VOCAL BOOTH ONLINE // PERSISTENT MEMORY",
                                             style = MaterialTheme.typography.labelSmall,
@@ -581,7 +581,7 @@ fun LiveChatScreen(
                     border = BorderStroke(1.dp, GraphiteOutlineStrong),
                 ) {
                     Column {
-                        DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.5f))
+                        StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.5f))
                         Row(
                             modifier = Modifier
                                 .widthIn(max = 820.dp)
@@ -695,9 +695,9 @@ private fun LiveTranscriptBubble(
                         color = if (isUser) CrimsonHover else AshText,
                     )
                     if (isPlayingAudio) {
-                        DnbSpectrumEqualizer(barCount = 6, isActive = true, barHeight = 11.dp)
+                        StudioSpectrumEqualizer(barCount = 6, isActive = true, barHeight = 11.dp)
                     } else {
-                        DnbLedBarStrip(activeSegments = if (isUser) 3 else 4, totalSegments = 4)
+                        StudioLedBarStrip(activeSegments = if (isUser) 3 else 4, totalSegments = 4)
                     }
                     if (onTogglePlay != null) {
                         IconButton(
@@ -725,12 +725,12 @@ private fun LiveTranscriptBubble(
 }
 
 @Composable
-private fun DnbSubBassReactorOrb(
+private fun StudioSubBassReactorOrb(
     phase: LiveVoicePhase,
     energy: Float,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "dnb_live_reactor")
+    val transition = rememberInfiniteTransition(label = "studio_live_reactor")
     val phaseAngle by transition.animateFloat(
         initialValue = 0f,
         targetValue = (PI * 2.0).toFloat(),
@@ -786,7 +786,7 @@ private fun DnbSubBassReactorOrb(
             radius = size.minDimension * 0.5f,
         )
 
-        // 24-segment circular DnB harmonic spectrum spikes around perimeter
+        // 24-segment circular harmonic spectrum spikes around perimeter
         val barCount = 24
         val spikeBaseR = baseRadius * (1.13f + activeBoost * 0.35f)
         for (i in 0 until barCount) {

@@ -87,7 +87,7 @@ import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
 
 /**
- * Right-screen DnB FX Rack Handle that pulls open the Edge Functions & Command Drawer
+ * Right-screen Studio FX Rack Handle that pulls open the Edge Functions & Command Drawer
  * from anywhere in Red's AI.
  */
 @Composable
@@ -215,7 +215,7 @@ fun EdgeFunctionsSheet(
                                 style = MaterialTheme.typography.titleLarge,
                                 color = PlatinumText,
                             )
-                            DnbLedBarStrip(activeSegments = 4, totalSegments = 5)
+                            StudioLedBarStrip(activeSegments = 4, totalSegments = 5)
                         }
                         Text(
                             text = "FX RACK // ONLINE & OFFLINE TRANSFORMS",
@@ -247,7 +247,7 @@ fun EdgeFunctionsSheet(
                 )
             }
 
-            DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.6f))
+            StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.6f))
 
             // Quick Edge Shortcuts
             Row(
@@ -456,7 +456,7 @@ fun EdgeFunctionsSheet(
                         }
                         if (isPlayingEdge) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            DnbSpectrumEqualizer(barCount = 14, isActive = true, barHeight = 12.dp)
+                            StudioSpectrumEqualizer(barCount = 14, isActive = true, barHeight = 12.dp)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         FormattedMessageText(

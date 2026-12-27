@@ -150,7 +150,7 @@ fun ProviderStatusChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            DnbSignalLed(
+            StudioSignalLed(
                 color = dotColor,
                 pulse = health == ProviderHealth.READY || health == ProviderHealth.DEGRADED,
                 size = 6.dp,
@@ -277,7 +277,7 @@ fun SectionHeaderCard(
                             style = MaterialTheme.typography.titleLarge,
                             color = PlatinumText,
                         )
-                        DnbLedBarStrip(activeSegments = 4, totalSegments = 5)
+                        StudioLedBarStrip(activeSegments = 4, totalSegments = 5)
                     }
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
@@ -291,7 +291,7 @@ fun SectionHeaderCard(
                     trailing()
                 }
             }
-            DnbLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.65f))
+            StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.65f))
         }
     }
 }
@@ -327,7 +327,7 @@ fun FormattedMessageText(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = CrimsonHover,
                                 )
-                                DnbLedBarStrip(activeSegments = 3, totalSegments = 4)
+                                StudioLedBarStrip(activeSegments = 3, totalSegments = 4)
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
