@@ -43,7 +43,9 @@ import java.util.Locale
 import java.util.UUID
 
 private const val TAG = "LiveVoiceEngine"
-private const val LIVE_CONNECT_TIMEOUT_MS = 10_000L
+private const val LIVE_CONNECT_TIMEOUT_MS = 5_500L
+private const val FIRST_TTS_MIN_CHARS = 18
+private const val FOLLOWUP_TTS_TARGET_CHARS = 220
 
 enum class LiveVoicePhase(val label: String) {
     READY("Ready to talk"),
@@ -176,6 +178,19 @@ class LiveVoiceSessionEngine(
                 }
             }
             launch {
+                voiceIo.listeningStatus.collect { status ->
+                    if (status.isNotBlank()) {
+                        _state.update { cur ->
+                            if (cur.isActive && !cur.isPaused && cur.phase == LiveVoicePhase.LISTENING) {
+                                cur.copy(statusDetail = status)
+                            } else {
+                                cur
+                            }
+                        }
+                    }
+                }
+            }
+            launch {
                 voiceIo.inputRmsLevel.collect { rms ->
                     _state.update { it.copy(audioEnergy = rms) }
                 }
@@ -237,7 +252,7 @@ class LiveVoiceSessionEngine(
                     modelName = "gemini-4-live",
                     generationConfig = liveGenerationConfig {
                         responseModality = ResponseModality.AUDIO
-                        speechConfig = SpeechConfig(voice = Voice(preferences.liveVoicePersona.voiceId))
+                        speechConfig = SpeechConfig(voice = Voice(preferences.effectiveVoiceId))
                         inputAudioTranscription = AudioTranscriptionConfig()
                         outputAudioTranscription = AudioTranscriptionConfig()
                         contextWindowCompression = ContextWindowCompressionConfig(
@@ -316,7 +331,23 @@ class LiveVoiceSessionEngine(
                     }
                 }
 
-                session.startAudioConversation(conversationConfig)
+                if (!voiceIo.hasMicPermission()) {
+                    Log.w(TAG, "Microphone permission missing before Duplex Live audio conversation")
+                    runCatching { session.close() }
+                    duplexSession = null
+                    switchToAdaptiveVoiceTier("Microphone permission required for live voice")
+                    return@launch
+                }
+                try {
+                    @Suppress("MissingPermission")
+                    session.startAudioConversation(conversationConfig)
+                } catch (se: SecurityException) {
+                    Log.w(TAG, "RECORD_AUDIO permission revoked during Duplex Live start: ${se.message}")
+                    runCatching { session.close() }
+                    duplexSession = null
+                    switchToAdaptiveVoiceTier("Microphone permission required for live voice")
+                    return@launch
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -366,7 +397,7 @@ class LiveVoiceSessionEngine(
         val cur = _state.value
         if (!cur.isActive || cur.isPaused) return
         if (cur.activeTier == LiveEngineTier.GEMINI_DUPLEX_LIVE && duplexSession != null) return
-        if (!voiceIo.hasMicPermission() || !voiceIo.isSpeechRecognitionAvailable()) {
+        if (!voiceIo.hasMicPermission() || !voiceIo.isVoiceInputAvailable()) {
             _state.update { it.copy(phase = LiveVoicePhase.READY) }
             return
         }
@@ -382,7 +413,7 @@ class LiveVoiceSessionEngine(
                     now.phase == LiveVoicePhase.LISTENING
                 ) {
                     scope.launch {
-                        delay(350L)
+                        delay(150L)
                         if (_state.value.isActive && !_state.value.isPaused && _state.value.phase == LiveVoicePhase.LISTENING) {
                             beginAdaptiveListeningCycle()
                         }
@@ -494,6 +525,20 @@ class LiveVoiceSessionEngine(
         if (_state.value.isActive && _state.value.activeTier == LiveEngineTier.GEMINI_DUPLEX_LIVE) {
             // Re-tune live voice if active
             launchDuplexLiveTier(currentPrefs)
+        } else if (_state.value.isActive) {
+            val activeLabel = currentPrefs.customVoiceId.trim().ifBlank { persona.label }
+            _state.update { it.copy(statusDetail = "Voice ready ($activeLabel)") }
+        }
+    }
+
+    fun updateCustomVoiceId(voiceId: String) {
+        val cleaned = voiceId.trim()
+        currentPrefs = currentPrefs.copy(customVoiceId = cleaned)
+        if (_state.value.isActive && _state.value.activeTier == LiveEngineTier.GEMINI_DUPLEX_LIVE) {
+            launchDuplexLiveTier(currentPrefs)
+        } else if (_state.value.isActive) {
+            val activeLabel = cleaned.ifBlank { currentPrefs.liveVoicePersona.label }
+            _state.update { it.copy(statusDetail = "Voice ready ($activeLabel)") }
         }
     }
 
@@ -560,13 +605,16 @@ class LiveVoiceSessionEngine(
 
             var streamedSoFar = ""
             var spokenCursor = 0
+            var flushedFirstChunk = false
+            val assistantMsgId = UUID.randomUUID().toString()
             var succeeded = false
 
             try {
+                val activeVoiceLabel = currentPrefs.customVoiceId.trim().ifBlank { currentPrefs.liveVoicePersona.label }
                 _state.update {
                     it.copy(
                         activeTier = LiveEngineTier.ADAPTIVE_STREAM_VOICE,
-                        statusDetail = "Streaming natural voice (${currentPrefs.liveVoicePersona.label})",
+                        statusDetail = "Streaming natural voice ($activeVoiceLabel)",
                     )
                 }
                 aiRouter.streamResponse(request).collect { event ->
@@ -580,12 +628,21 @@ class LiveVoiceSessionEngine(
                                     streamingReply = streamedSoFar,
                                 )
                             }
-                            spokenCursor = flushCompleteSentencesToTts(streamedSoFar, spokenCursor)
+                            val nextCursor = flushCompleteSentencesToTts(
+                                fullText = streamedSoFar,
+                                cursor = spokenCursor,
+                                itemId = assistantMsgId,
+                                isFirstChunk = !flushedFirstChunk,
+                            )
+                            if (nextCursor > spokenCursor) {
+                                flushedFirstChunk = true
+                                spokenCursor = nextCursor
+                            }
                         }
                         is AiStreamEvent.Completed -> {
                             succeeded = true
                             val finalText = event.fullText
-                            val msgId = recordLiveTurn(convId, MessageRole.ASSISTANT, finalText)
+                            upsertLiveTurn(convId, assistantMsgId, MessageRole.ASSISTANT, finalText)
                             val remainder = finalText.substring(spokenCursor.coerceAtMost(finalText.length)).trim()
                             val tailText = remainder.ifBlank { if (spokenCursor == 0) finalText else "" }
                             _state.update { it.copy(streamingReply = "") }
@@ -594,7 +651,8 @@ class LiveVoiceSessionEngine(
                                     text = tailText,
                                     persona = currentPrefs.liveVoicePersona,
                                     flush = false,
-                                    itemId = msgId,
+                                    itemId = assistantMsgId,
+                                    customVoiceId = currentPrefs.customVoiceId,
                                 ) {
                                     onReplySpeechFinished()
                                 }
@@ -657,6 +715,7 @@ class LiveVoiceSessionEngine(
             persona = currentPrefs.liveVoicePersona,
             flush = true,
             itemId = replyMsgId,
+            customVoiceId = currentPrefs.customVoiceId,
         ) {
             _state.update { it.copy(streamingReply = "") }
             onReplySpeechFinished()
@@ -666,24 +725,42 @@ class LiveVoiceSessionEngine(
     private fun onReplySpeechFinished() {
         val current = _state.value
         if (!current.isActive || current.isPaused) return
-        if (current.isHandsFreeLoop && voiceIo.hasMicPermission() && voiceIo.isSpeechRecognitionAvailable()) {
+        if (current.isHandsFreeLoop && voiceIo.hasMicPermission() && voiceIo.isVoiceInputAvailable()) {
             beginAdaptiveListeningCycle()
         } else {
             _state.update { it.copy(phase = LiveVoicePhase.READY) }
         }
     }
 
-    private fun flushCompleteSentencesToTts(fullText: String, cursor: Int): Int {
+    private fun flushCompleteSentencesToTts(
+        fullText: String,
+        cursor: Int,
+        itemId: String,
+        isFirstChunk: Boolean,
+    ): Int {
         if (cursor >= fullText.length) return cursor
         val pending = fullText.substring(cursor)
-        val match = Regex("[.!?\\n]+\\s").find(pending) ?: return cursor
-        val endIdx = cursor + match.range.last + 1
-        val sentence = fullText.substring(cursor, endIdx).trim()
-        if (sentence.length >= 4) {
+        val minChars = if (isFirstChunk) FIRST_TTS_MIN_CHARS else FOLLOWUP_TTS_TARGET_CHARS
+        if (pending.length < minChars) return cursor
+
+        // Flush the first natural sentence quickly for low time-to-first-audio,
+        // then coalesce follow-up sentences into flowing phrases so prosody stays smooth.
+        val matches = Regex("[.!?\\n]+\\s").findAll(pending).toList()
+        if (matches.isEmpty()) return cursor
+        val chosenMatch = if (isFirstChunk) {
+            matches.firstOrNull { it.range.last + 1 >= FIRST_TTS_MIN_CHARS } ?: return cursor
+        } else {
+            matches.lastOrNull { it.range.last + 1 >= minChars } ?: return cursor
+        }
+        val endIdx = cursor + chosenMatch.range.last + 1
+        val phrase = fullText.substring(cursor, endIdx).trim()
+        if (phrase.isNotEmpty()) {
             voiceIo.speak(
-                text = sentence,
+                text = phrase,
                 persona = currentPrefs.liveVoicePersona,
                 flush = false,
+                itemId = itemId,
+                customVoiceId = currentPrefs.customVoiceId,
                 onAllFinished = null,
             )
         }
@@ -801,6 +878,7 @@ class LiveVoiceSessionEngine(
             itemId = entry.id,
             text = entry.text,
             persona = currentPrefs.liveVoicePersona,
+            customVoiceId = currentPrefs.customVoiceId,
         ) {
             if (_state.value.isActive) {
                 onReplySpeechFinished()

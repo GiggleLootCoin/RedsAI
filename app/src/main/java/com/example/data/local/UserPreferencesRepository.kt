@@ -36,6 +36,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val SOUND_EFFECTS_ENABLED = booleanPreferencesKey("sound_effects_enabled")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val LIVE_VOICE_PERSONA = stringPreferencesKey("live_voice_persona")
+        val CUSTOM_VOICE_ID = stringPreferencesKey("custom_voice_id")
         val AUTO_SPEAK_RESPONSES = booleanPreferencesKey("auto_speak_responses")
     }
 
@@ -63,6 +64,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
             liveVoicePersona = enumValues<LiveVoicePersona>().firstOrNull {
                 it.name == prefs[Keys.LIVE_VOICE_PERSONA]
             } ?: LiveVoicePersona.AOEDE,
+            customVoiceId = prefs[Keys.CUSTOM_VOICE_ID].orEmpty().trim(),
             autoSpeakResponses = prefs[Keys.AUTO_SPEAK_RESPONSES] ?: false,
         )
     }
@@ -121,6 +123,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setLiveVoicePersona(persona: LiveVoicePersona) {
         dataStore.edit { it[Keys.LIVE_VOICE_PERSONA] = persona.name }
+    }
+
+    suspend fun setCustomVoiceId(voiceId: String) {
+        dataStore.edit { it[Keys.CUSTOM_VOICE_ID] = voiceId.trim() }
     }
 
     suspend fun setAutoSpeakResponses(enabled: Boolean) {

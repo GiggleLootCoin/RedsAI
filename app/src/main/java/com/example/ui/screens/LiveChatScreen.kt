@@ -70,19 +70,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.example.R
+import com.example.core.audio.SmartMicState
 import com.example.data.ai.LiveChatUiState
 import com.example.data.ai.LiveEngineTier
 import com.example.data.ai.LiveTranscriptEntry
@@ -93,6 +99,7 @@ import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.StudioLaserDivider
 import com.example.ui.components.StudioLedBarStrip
 import com.example.ui.components.StudioSignalLed
+import com.example.ui.components.StudioSmartMicPill
 import com.example.ui.components.RedsAiEmblem
 import com.example.ui.theme.AmberStatus
 import com.example.ui.theme.AshText
@@ -132,6 +139,8 @@ fun LiveChatScreen(
     onClose: () -> Unit,
     playingEntryId: String? = null,
     onTogglePlayEntry: ((LiveTranscriptEntry) -> Unit)? = null,
+    smartMicState: SmartMicState? = null,
+    onScanWorkingMic: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -262,6 +271,13 @@ fun LiveChatScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (smartMicState != null) {
+                        StudioSmartMicPill(
+                            micState = smartMicState,
+                            onClick = { onScanWorkingMic?.invoke() },
+                            modifier = Modifier.testTag("live_smart_mic_pill"),
+                        )
+                    }
                     LiveVoicePersona.entries.forEach { persona ->
                         val selected = persona == selectedPersona
                         FilterChip(
@@ -736,7 +752,7 @@ private fun StudioSubBassReactorOrb(
                     LiveVoicePhase.LISTENING -> 1400
                     LiveVoicePhase.THINKING -> 1100
                     LiveVoicePhase.PAUSED -> 3800
-                    else -> 2100
+                    else -> 2400
                 },
                 easing = FastOutSlowInEasing,
             ),
@@ -748,98 +764,113 @@ private fun StudioSubBassReactorOrb(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3600, easing = LinearEasing),
+            animation = tween(durationMillis = 5200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "reactor_sweep",
     )
 
-    Canvas(modifier = modifier) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val baseRadius = size.minDimension * 0.31f
-        val pulse = (sin(phaseAngle.toDouble()).toFloat() * 0.5f + 0.5f)
-        val activeBoost = when (phase) {
-            LiveVoicePhase.SPEAKING -> 0.18f * pulse
-            LiveVoicePhase.LISTENING -> 0.14f * (pulse + energy)
-            LiveVoicePhase.THINKING -> 0.12f * pulse
-            LiveVoicePhase.PAUSED -> 0.02f * pulse
-            else -> 0.07f * pulse
-        }
+    val pulse = (sin(phaseAngle.toDouble()).toFloat() * 0.5f + 0.5f)
+    val activeBoost = when (phase) {
+        LiveVoicePhase.SPEAKING -> 0.08f * pulse
+        LiveVoicePhase.LISTENING -> 0.06f * (pulse + energy.coerceIn(0f, 1f))
+        LiveVoicePhase.THINKING -> 0.05f * pulse
+        LiveVoicePhase.PAUSED -> 0.01f * pulse
+        else -> 0.025f * pulse
+    }
+    val previewPainter = if (LocalInspectionMode.current) {
+        painterResource(R.drawable.img_live_core)
+    } else {
+        null
+    }
 
-        // Sub-bass shockwave bloom
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    CrimsonPrimary.copy(alpha = if (phase == LiveVoicePhase.PAUSED) 0.16f else 0.48f),
-                    CrimsonDeep.copy(alpha = 0.22f),
-                    Color.Transparent,
-                ),
-                center = center,
-                radius = size.minDimension * (0.49f + activeBoost * 0.2f),
-            ),
-            center = center,
-            radius = size.minDimension * 0.5f,
-        )
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val baseRadius = size.minDimension * 0.36f
 
-        // Concentric precision cybernetic orbital rings
-        val ring1 = baseRadius * (1.14f + activeBoost * 0.22f)
-        val ring2 = baseRadius * (1.28f + activeBoost * 0.32f)
-        drawCircle(
-            color = CrimsonPrimary.copy(alpha = if (phase == LiveVoicePhase.PAUSED) 0.18f else 0.52f),
-            radius = ring1,
-            center = center,
-            style = Stroke(width = 1.6.dp.toPx()),
-        )
-        drawCircle(
-            color = CrimsonHover.copy(alpha = if (phase == LiveVoicePhase.PAUSED) 0.10f else 0.30f),
-            radius = ring2,
-            center = center,
-            style = Stroke(width = 1.dp.toPx()),
-        )
-        // 4 cardinal orbital beacon dots
-        for (i in 0 until 4) {
-            val angleDeg = i * 90f + sweepAngle * 0.5f
-            val rad = angleDeg * (PI / 180.0)
-            val bx = center.x + ring1 * cos(rad).toFloat()
-            val by = center.y + ring1 * sin(rad).toFloat()
             drawCircle(
-                color = PlatinumText,
-                radius = 2.dp.toPx(),
-                center = Offset(bx, by),
-            )
-        }
-
-        // Carbon subwoofer core sphere
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFF420E19),
-                    Color(0xFF19070B),
-                    Color(0xFF06070B),
-                ),
-                center = center - Offset(baseRadius * 0.25f, baseRadius * 0.25f),
-                radius = baseRadius * (1.28f + activeBoost),
-            ),
-            center = center,
-            radius = baseRadius * (1f + activeBoost * 0.4f),
-        )
-
-        // Rotating metallic laser ring
-        rotate(degrees = sweepAngle, pivot = center) {
-            drawCircle(
-                brush = Brush.sweepGradient(
+                brush = Brush.radialGradient(
                     colors = listOf(
-                        CrimsonHover,
-                        PlatinumText.copy(alpha = 0.78f),
-                        CrimsonPrimary.copy(alpha = 0.65f),
-                        CrimsonDeep,
-                        CrimsonHover,
+                        CrimsonPrimary.copy(alpha = if (phase == LiveVoicePhase.PAUSED) 0.14f else 0.45f),
+                        CrimsonDeep.copy(alpha = 0.20f),
+                        Color.Transparent,
                     ),
                     center = center,
+                    radius = size.minDimension * (0.49f + activeBoost * 0.35f),
                 ),
                 center = center,
-                radius = baseRadius * (1.06f + activeBoost * 0.45f),
-                style = Stroke(width = 2.4.dp.toPx()),
+                radius = size.minDimension * 0.5f,
+            )
+
+            val ringRadius = baseRadius * (1.16f + activeBoost * 0.25f)
+            drawCircle(
+                color = CrimsonPrimary.copy(alpha = if (phase == LiveVoicePhase.PAUSED) 0.18f else 0.42f),
+                radius = ringRadius,
+                center = center,
+                style = Stroke(width = 1.2.dp.toPx()),
+            )
+
+            for (i in 0 until 4) {
+                val angleDeg = i * 90f + sweepAngle * 0.4f
+                val rad = angleDeg * (PI / 180.0)
+                val bx = center.x + ringRadius * cos(rad).toFloat()
+                val by = center.y + ringRadius * sin(rad).toFloat()
+                drawCircle(
+                    color = PlatinumText.copy(alpha = 0.9f),
+                    radius = 2.dp.toPx(),
+                    center = Offset(bx, by),
+                )
+            }
+
+            rotate(degrees = sweepAngle, pivot = center) {
+                drawCircle(
+                    brush = Brush.sweepGradient(
+                        colors = listOf(
+                            CrimsonHover,
+                            PlatinumText.copy(alpha = 0.72f),
+                            CrimsonPrimary.copy(alpha = 0.55f),
+                            CrimsonDeep.copy(alpha = 0.35f),
+                            CrimsonHover,
+                        ),
+                        center = center,
+                    ),
+                    center = center,
+                    radius = baseRadius * (1.06f + activeBoost * 0.3f),
+                    style = Stroke(width = 2.dp.toPx()),
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize(0.70f)
+                .scale(1f + activeBoost)
+                .clip(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = R.drawable.img_live_core,
+                contentDescription = "Red's AI Live Voice Core",
+                placeholder = previewPainter,
+                error = previewPainter,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color(0x6606070B),
+                                Color(0x9906070B),
+                            ),
+                        ),
+                    ),
             )
         }
     }

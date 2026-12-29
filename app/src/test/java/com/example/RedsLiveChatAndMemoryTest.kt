@@ -102,10 +102,12 @@ class RedsLiveChatAndMemoryTest {
         override val playingItemId = MutableStateFlow<String?>(null)
         override val isListening = MutableStateFlow(false)
         override val partialTranscript = MutableStateFlow("")
+        override val listeningStatus = MutableStateFlow("")
         override val inputRmsLevel = MutableStateFlow(0f)
 
         val spokenTexts = mutableListOf<String>()
         val spokenItemIds = mutableListOf<String?>()
+        val spokenCustomVoiceIds = mutableListOf<String>()
         var stopSpeakingCalls = 0
         var stopListeningCalls = 0
         var keepSpeakingUntilStopped = false
@@ -129,11 +131,13 @@ class RedsLiveChatAndMemoryTest {
             persona: LiveVoicePersona,
             flush: Boolean,
             itemId: String?,
+            customVoiceId: String,
             onAllFinished: (() -> Unit)?,
         ) {
             if (text.isNotBlank()) {
                 spokenTexts.add(text)
                 spokenItemIds.add(itemId)
+                spokenCustomVoiceIds.add(customVoiceId)
             }
             isSpeaking.value = true
             playingItemId.value = itemId
@@ -148,12 +152,20 @@ class RedsLiveChatAndMemoryTest {
             itemId: String,
             text: String,
             persona: LiveVoicePersona,
+            customVoiceId: String,
             onFinished: (() -> Unit)?,
         ) {
             if (playingItemId.value == itemId && isSpeaking.value) {
                 stopSpeaking()
             } else {
-                speak(text = text, persona = persona, flush = true, itemId = itemId, onAllFinished = onFinished)
+                speak(
+                    text = text,
+                    persona = persona,
+                    flush = true,
+                    itemId = itemId,
+                    customVoiceId = customVoiceId,
+                    onAllFinished = onFinished,
+                )
             }
         }
 
@@ -496,6 +508,13 @@ class RedsLiveChatAndMemoryTest {
 
         // 3. Toggle Auto-Read chip on composer & verify next reply speaks automatically
         composeRule.onNodeWithTag("composer_auto_speak_chip").assertIsDisplayed().performClick()
+        runBlocking {
+            repeat(30) {
+                shadowOf(Looper.getMainLooper()).idle()
+                if (vm.preferences.value.autoSpeakResponses) return@runBlocking
+                delay(25)
+            }
+        }
         composeRule.waitForIdle()
         assertTrue(vm.preferences.value.autoSpeakResponses)
 
@@ -597,5 +616,37 @@ class RedsLiveChatAndMemoryTest {
 
         db.close()
         prefsFile.delete()
+    }
+
+    @Test
+    fun `effectiveVoiceId prefers customVoiceId and falls back to persona voiceId`() {
+        val defaultPrefs = UserPreferences(liveVoicePersona = LiveVoicePersona.AOEDE, customVoiceId = "")
+        assertEquals("Aoede", defaultPrefs.effectiveVoiceId)
+
+        val customPrefs = UserPreferences(liveVoicePersona = LiveVoicePersona.AOEDE, customVoiceId = "  voice_clone_42  ")
+        assertEquals("voice_clone_42", customPrefs.effectiveVoiceId)
+    }
+
+    @Test
+    fun `provider availability monitor refreshes all cloud capabilities across offline and online transitions`() {
+        val connectivity = FakeConnectivity(initial = true)
+        val monitor = DefaultProviderAvailabilityMonitor(connectivity)
+
+        connectivity.state.value = false
+        monitor.refreshEnvironmentReadiness()
+        val offlineMap = monitor.providerStatuses.value.associateBy { it.capability }
+        assertEquals(com.example.domain.model.ProviderHealth.OFFLINE, offlineMap[com.example.domain.model.ProviderCapability.VISION]?.health)
+        assertEquals(com.example.domain.model.ProviderHealth.OFFLINE, offlineMap[com.example.domain.model.ProviderCapability.INTERNET_RESEARCH]?.health)
+        assertEquals(com.example.domain.model.ProviderHealth.OFFLINE, offlineMap[com.example.domain.model.ProviderCapability.IMAGE_GENERATION]?.health)
+        assertEquals(com.example.domain.model.ProviderHealth.DEGRADED, offlineMap[com.example.domain.model.ProviderCapability.SPEECH_SYNTHESIS]?.health)
+        assertEquals(com.example.domain.model.ProviderHealth.READY, offlineMap[com.example.domain.model.ProviderCapability.LIVE_AUDIO]?.health)
+
+        connectivity.state.value = true
+        monitor.refreshEnvironmentReadiness()
+        val onlineMap = monitor.providerStatuses.value.associateBy { it.capability }
+        assertEquals(com.example.domain.model.ProviderHealth.READY, onlineMap[com.example.domain.model.ProviderCapability.VISION]?.health)
+        assertEquals(com.example.domain.model.ProviderHealth.READY, onlineMap[com.example.domain.model.ProviderCapability.INTERNET_RESEARCH]?.health)
+        assertEquals(com.example.domain.model.ProviderHealth.READY, onlineMap[com.example.domain.model.ProviderCapability.IMAGE_GENERATION]?.health)
+        assertEquals(com.example.domain.model.ProviderHealth.READY, onlineMap[com.example.domain.model.ProviderCapability.SPEECH_SYNTHESIS]?.health)
     }
 }

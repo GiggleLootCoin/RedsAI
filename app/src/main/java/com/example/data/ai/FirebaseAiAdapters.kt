@@ -110,31 +110,31 @@ class DefaultProviderAvailabilityMonitor(
             ),
             ProviderStatus(
                 capability = ProviderCapability.SPEECH_SYNTHESIS,
-                adapterName = "Natural Adaptive Voice Synthesis",
-                health = ProviderHealth.READY,
-                activeTierLabel = "Native Audio + On-Device TTS",
-                statusDetail = "Real-time pause, resume & barge-in interruption active",
+                adapterName = "Gemini 3.8 Neural Voice",
+                health = if (online) ProviderHealth.READY else ProviderHealth.DEGRADED,
+                activeTierLabel = if (online) "Neural 24kHz PCM + Enhanced Offline" else "Enhanced On-Device Voice",
+                statusDetail = "10 lifelike human voices with low-latency streaming & instant interruption",
             ),
             ProviderStatus(
                 capability = ProviderCapability.VISION,
-                adapterName = "Vision Understanding Adapter",
-                health = ProviderHealth.PLANNED,
-                activeTierLabel = "Phase 2 Integration",
-                statusDetail = "Visual observation records ready locally",
+                adapterName = "Gemini Multimodal Vision",
+                health = if (online) ProviderHealth.READY else ProviderHealth.OFFLINE,
+                activeTierLabel = if (online) "Zero-Permission Photo Picker" else "Offline · Manual Notes Ready",
+                statusDetail = "Analyze photos in chat and auto-log visual observations to Memory Vault",
             ),
             ProviderStatus(
                 capability = ProviderCapability.INTERNET_RESEARCH,
-                adapterName = "Internet Research Adapter",
-                health = ProviderHealth.PLANNED,
-                activeTierLabel = "Phase 2 Integration",
-                statusDetail = "Interface registered · Grounded search in Phase 2",
+                adapterName = "Live Web Search Grounding",
+                health = if (online) ProviderHealth.READY else ProviderHealth.OFFLINE,
+                activeTierLabel = if (online) "Google Search Grounded" else "Offline",
+                statusDetail = "Real-time answers with verifiable web source citations",
             ),
             ProviderStatus(
                 capability = ProviderCapability.IMAGE_GENERATION,
-                adapterName = "Image Generation Adapter",
-                health = ProviderHealth.PLANNED,
-                activeTierLabel = "Phase 2 Integration",
-                statusDetail = "Interface registered · Cloud image generation in Phase 2",
+                adapterName = "AI Image Studio (Nano Banana 2.1)",
+                health = if (online) ProviderHealth.READY else ProviderHealth.OFFLINE,
+                activeTierLabel = if (online) "Gemini Image Synthesis" else "Offline",
+                statusDetail = "Generate studio-grade images directly inside Motion Studio",
             ),
             ProviderStatus(
                 capability = ProviderCapability.GIF_GENERATION,
@@ -161,11 +161,15 @@ class DefaultProviderAvailabilityMonitor(
 
     override fun refreshEnvironmentReadiness() {
         val online = connectivityMonitor.isOnline.value
+        val now = System.currentTimeMillis()
         _providerStatuses.value = _providerStatuses.value.map { current ->
             when (current.capability) {
                 ProviderCapability.CONVERSATIONAL_INTELLIGENCE,
                 ProviderCapability.ADVANCED_REASONING,
-                ProviderCapability.AUTHENTICATION -> {
+                ProviderCapability.AUTHENTICATION,
+                ProviderCapability.VISION,
+                ProviderCapability.INTERNET_RESEARCH,
+                ProviderCapability.IMAGE_GENERATION -> {
                     val nextHealth = if (!online) {
                         ProviderHealth.OFFLINE
                     } else if (current.health == ProviderHealth.OFFLINE) {
@@ -175,8 +179,37 @@ class DefaultProviderAvailabilityMonitor(
                     }
                     current.copy(
                         health = nextHealth,
-                        lastCheckedAt = System.currentTimeMillis(),
-                        statusDetail = if (!online) "Offline · Local memory available" else current.statusDetail,
+                        lastCheckedAt = now,
+                        activeTierLabel = when (current.capability) {
+                            ProviderCapability.VISION ->
+                                if (online) "Zero-Permission Photo Picker" else "Offline · Manual Notes Ready"
+                            ProviderCapability.INTERNET_RESEARCH ->
+                                if (online) "Google Search Grounded" else "Offline"
+                            ProviderCapability.IMAGE_GENERATION ->
+                                if (online) "Gemini Image Synthesis" else "Offline"
+                            else -> current.activeTierLabel
+                        },
+                        statusDetail = if (!online) {
+                            "Offline · Local memory available"
+                        } else if (current.health == ProviderHealth.OFFLINE) {
+                            "Online · Ready"
+                        } else {
+                            current.statusDetail
+                        },
+                    )
+                }
+                ProviderCapability.LIVE_AUDIO -> {
+                    current.copy(
+                        health = ProviderHealth.READY,
+                        lastCheckedAt = now,
+                        activeTierLabel = if (online) "Gemini Live + Streaming Voice" else "Offline Voice + Local Memory",
+                    )
+                }
+                ProviderCapability.SPEECH_SYNTHESIS -> {
+                    current.copy(
+                        health = if (online) ProviderHealth.READY else ProviderHealth.DEGRADED,
+                        lastCheckedAt = now,
+                        activeTierLabel = if (online) "Neural 24kHz PCM + Enhanced Offline" else "Enhanced On-Device Voice",
                     )
                 }
                 else -> current
@@ -327,33 +360,67 @@ class FirebaseAiInferenceEngine(
                     }
                 }
                 ProviderSelectionMode.AUTO_WITH_FALLBACK -> {
-                    try {
-                        activeTier = "Primary Engine"
-                        withTimeout(PRIMARY_TIMEOUT_MS) {
-                            streamFromModel(primaryModel, "primary-tier") { acc ->
-                                emit(AiStreamEvent.Delta(acc, "primary-tier"))
+                    if (request.isLiveVoiceSession) {
+                        // Fast-first for live spoken dialogue to slash time-to-first-word.
+                        try {
+                            activeTier = "Fast Live Voice Engine"
+                            withTimeout(10_000L) {
+                                streamFromModel(fallbackModel, "fast-voice-tier") { acc ->
+                                    emit(AiStreamEvent.Delta(acc, "fast-voice-tier"))
+                                }
+                            }
+                        } catch (e: TimeoutCancellationException) {
+                            currentCoroutineContext().ensureActive()
+                            Log.w(TAG, "Fast live voice timed out; switching to primary model", e)
+                            usedFallback = true
+                            activeTier = "Primary Voice Engine"
+                            withTimeout(22_000L) {
+                                streamFromModel(primaryModel, "primary-tier") { acc ->
+                                    emit(AiStreamEvent.Delta(acc, "primary-tier"))
+                                }
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            if (!isTransientFailure(e)) throw e
+                            Log.w(TAG, "Fast live voice transient failure; switching to primary model", e)
+                            usedFallback = true
+                            activeTier = "Primary Voice Engine"
+                            withTimeout(22_000L) {
+                                streamFromModel(primaryModel, "primary-tier") { acc ->
+                                    emit(AiStreamEvent.Delta(acc, "primary-tier"))
+                                }
                             }
                         }
-                    } catch (e: TimeoutCancellationException) {
-                        currentCoroutineContext().ensureActive()
-                        Log.w(TAG, "Primary engine timed out after ${PRIMARY_TIMEOUT_MS}ms; switching to fallback", e)
-                        usedFallback = true
-                        activeTier = "Fast Fallback Engine"
-                        withTimeout(FALLBACK_TIMEOUT_MS) {
-                            streamFromModel(fallbackModel, "fallback-tier") { acc ->
-                                emit(AiStreamEvent.Delta(acc, "fallback-tier"))
+                    } else {
+                        try {
+                            activeTier = "Primary Engine"
+                            withTimeout(PRIMARY_TIMEOUT_MS) {
+                                streamFromModel(primaryModel, "primary-tier") { acc ->
+                                    emit(AiStreamEvent.Delta(acc, "primary-tier"))
+                                }
                             }
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        if (!isTransientFailure(e)) throw e
-                        Log.w(TAG, "Primary engine hit transient failure; switching to fallback", e)
-                        usedFallback = true
-                        activeTier = "Fast Fallback Engine"
-                        withTimeout(FALLBACK_TIMEOUT_MS) {
-                            streamFromModel(fallbackModel, "fallback-tier") { acc ->
-                                emit(AiStreamEvent.Delta(acc, "fallback-tier"))
+                        } catch (e: TimeoutCancellationException) {
+                            currentCoroutineContext().ensureActive()
+                            Log.w(TAG, "Primary engine timed out after ${PRIMARY_TIMEOUT_MS}ms; switching to fallback", e)
+                            usedFallback = true
+                            activeTier = "Fast Fallback Engine"
+                            withTimeout(FALLBACK_TIMEOUT_MS) {
+                                streamFromModel(fallbackModel, "fallback-tier") { acc ->
+                                    emit(AiStreamEvent.Delta(acc, "fallback-tier"))
+                                }
+                            }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            if (!isTransientFailure(e)) throw e
+                            Log.w(TAG, "Primary engine hit transient failure; switching to fallback", e)
+                            usedFallback = true
+                            activeTier = "Fast Fallback Engine"
+                            withTimeout(FALLBACK_TIMEOUT_MS) {
+                                streamFromModel(fallbackModel, "fallback-tier") { acc ->
+                                    emit(AiStreamEvent.Delta(acc, "fallback-tier"))
+                                }
                             }
                         }
                     }
@@ -452,31 +519,31 @@ class FirebaseAiInferenceEngine(
 }
 
 class PreparedLiveAudioAdapter : LiveAudioAdapter {
-    override val adapterId: String = "phase2-live-audio"
-    override fun isReady(): Boolean = false
-    override fun statusNote(): String = "Prepared for Phase 2 real-time duplex voice sessions."
+    override val adapterId: String = "gemini-live-smart-mic"
+    override fun isReady(): Boolean = true
+    override fun statusNote(): String = "Real-time live voice active with automatic working-mic detection and failover."
 }
 
 class PreparedSpeechSynthesisAdapter : SpeechSynthesisAdapter {
-    override val adapterId: String = "phase2-tts"
-    override fun isReady(): Boolean = false
-    override fun statusNote(): String = "Prepared for Phase 2 expressive voice synthesis."
+    override val adapterId: String = "gemini-3.8-neural-tts"
+    override fun isReady(): Boolean = true
+    override fun statusNote(): String = "Gemini 3.8 Neural TTS active with 10 natural human voices and enhanced offline fallback."
 }
 
 class PreparedVisionAdapter : VisionAdapter {
-    override val adapterId: String = "phase2-vision"
-    override fun isReady(): Boolean = false
-    override fun statusNote(): String = "Prepared for Phase 2 camera & image analysis (local observation logs active)."
+    override val adapterId: String = "gemini-multimodal-vision"
+    override fun isReady(): Boolean = true
+    override fun statusNote(): String = "Gemini Vision active via zero-permission Photo Picker in Chat and Memory Vault."
 }
 
 class PreparedInternetResearchAdapter : InternetResearchAdapter {
-    override val adapterId: String = "phase2-research"
-    override fun isReady(): Boolean = false
-    override fun statusNote(): String = "Prepared for Phase 2 grounded web research."
+    override val adapterId: String = "gemini-google-search"
+    override fun isReady(): Boolean = true
+    override fun statusNote(): String = "Google Search grounding active directly from the chat composer."
 }
 
 class PreparedImageGenerationAdapter : ImageGenerationAdapter {
-    override val adapterId: String = "phase2-image-gen"
-    override fun isReady(): Boolean = false
-    override fun statusNote(): String = "Prepared for Phase 2 visual asset generation."
+    override val adapterId: String = "gemini-nano-banana-2.1"
+    override fun isReady(): Boolean = true
+    override fun statusNote(): String = "Gemini Nano Banana 2.1 image studio active inside Motion Studio."
 }

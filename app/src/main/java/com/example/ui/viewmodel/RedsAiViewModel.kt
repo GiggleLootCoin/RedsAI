@@ -1,14 +1,19 @@
 package com.example.ui.viewmodel
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.core.audio.RedsSoundEngine
+import com.example.core.audio.SmartMicState
+import com.example.core.audio.SmartMicrophoneManager
 import com.example.core.audio.VoiceIoBridge
 import com.example.core.device.DeviceCapabilityDetector
 import com.example.core.network.ConnectivityMonitor
+import com.example.data.ai.GeminiVisionAnalyzer
+import com.example.data.ai.GeminiWebResearchEngine
 import com.example.data.ai.MemoryLearningEngine
 import com.example.data.local.LocalMemoryRepository
 import com.example.data.local.UserPreferencesRepository
@@ -78,6 +83,9 @@ class RedsAiViewModel(
     private val authAdapter: AuthenticationServiceAdapter,
     private val cloudSyncAdapter: CloudSyncAdapter,
     private val voiceIo: VoiceIoBridge? = null,
+    private val smartMicrophoneManager: SmartMicrophoneManager? = null,
+    private val visionAnalyzer: GeminiVisionAnalyzer? = null,
+    private val webResearchEngine: GeminiWebResearchEngine? = null,
 ) : ViewModel() {
 
     private val _historySearchQuery = MutableStateFlow("")
@@ -110,6 +118,24 @@ class RedsAiViewModel(
 
     private val fallbackPlayingItemId = MutableStateFlow<String?>(null)
     val playingItemId: StateFlow<String?> = voiceIo?.playingItemId ?: fallbackPlayingItemId.asStateFlow()
+
+    private val fallbackMicState = MutableStateFlow(SmartMicState())
+    val smartMicState: StateFlow<SmartMicState> = smartMicrophoneManager?.state ?: fallbackMicState.asStateFlow()
+
+    private val _isWebSearchEnabled = MutableStateFlow(false)
+    val isWebSearchEnabled: StateFlow<Boolean> = _isWebSearchEnabled.asStateFlow()
+
+    private val _isChatDictating = MutableStateFlow(false)
+    val isChatDictating: StateFlow<Boolean> = _isChatDictating.asStateFlow()
+
+    private val _chatDictationStatus = MutableStateFlow("")
+    val chatDictationStatus: StateFlow<String> = _chatDictationStatus.asStateFlow()
+
+    private val _attachedPhotoUri = MutableStateFlow<String?>(null)
+    val attachedPhotoUri: StateFlow<String?> = _attachedPhotoUri.asStateFlow()
+
+    private val _isAnalyzingVision = MutableStateFlow(false)
+    val isAnalyzingVision: StateFlow<Boolean> = _isAnalyzingVision.asStateFlow()
 
     val preferences: StateFlow<UserPreferences> = preferencesRepository.preferencesFlow
         .stateIn(
@@ -218,6 +244,13 @@ class RedsAiViewModel(
         viewModelScope.launch {
             preferencesRepository.preferencesFlow.collect { prefs ->
                 RedsSoundEngine.soundEnabled = prefs.soundEffectsEnabled
+            }
+        }
+        viewModelScope.launch {
+            voiceIo?.listeningStatus?.collect { status ->
+                if (_isChatDictating.value && status.isNotBlank()) {
+                    _chatDictationStatus.value = status
+                }
             }
         }
     }
@@ -381,6 +414,7 @@ class RedsAiViewModel(
                                     persona = prefs.liveVoicePersona,
                                     flush = true,
                                     itemId = assistantMsgId,
+                                    customVoiceId = prefs.customVoiceId,
                                 )
                             }
                             _chatState.update {
@@ -597,6 +631,10 @@ class RedsAiViewModel(
         viewModelScope.launch { preferencesRepository.setLiveVoicePersona(persona) }
     }
 
+    fun setCustomVoiceId(voiceId: String) {
+        viewModelScope.launch { preferencesRepository.setCustomVoiceId(voiceId.trim()) }
+    }
+
     fun setAutoSpeakResponses(enabled: Boolean) {
         if (!enabled) voiceIo?.stopSpeaking()
         viewModelScope.launch { preferencesRepository.setAutoSpeakResponses(enabled) }
@@ -613,15 +651,326 @@ class RedsAiViewModel(
             return
         }
         RedsSoundEngine.playTap()
+        val prefs = preferences.value
         bridge.togglePlayback(
             itemId = itemId,
             text = text,
-            persona = preferences.value.liveVoicePersona,
+            persona = prefs.liveVoicePersona,
+            customVoiceId = prefs.customVoiceId,
         )
     }
 
     fun stopAudioPlayback() {
         voiceIo?.stopSpeaking()
+    }
+
+    fun scanWorkingMic() {
+        val manager = smartMicrophoneManager ?: run {
+            _feedback.value = FeedbackBanner("Microphone scanner unavailable.", isError = true)
+            return
+        }
+        if (!manager.hasMicPermission()) {
+            _feedback.value = FeedbackBanner("Grant microphone permission first so Red can test each mic.", isError = true)
+            return
+        }
+        viewModelScope.launch {
+            val best = manager.scanAndSelectBestMic()
+            val msg = manager.state.value.statusMessage
+            _feedback.value = FeedbackBanner(msg, isError = best == null)
+        }
+    }
+
+    fun selectManualMic(candidateId: String?) {
+        smartMicrophoneManager?.selectManualMic(candidateId)
+    }
+
+    fun toggleWebSearch() {
+        _isWebSearchEnabled.value = !_isWebSearchEnabled.value
+        RedsSoundEngine.playTap()
+    }
+
+    fun attachPhoto(uriString: String?) {
+        _attachedPhotoUri.value = uriString
+    }
+
+    fun clearAttachedPhoto() {
+        _attachedPhotoUri.value = null
+    }
+
+    fun startOrStopChatDictation(onTranscriptReady: (String) -> Unit) {
+        val bridge = voiceIo ?: run {
+            _feedback.value = FeedbackBanner("Voice input unavailable on this device.", isError = true)
+            return
+        }
+        if (_isChatDictating.value) {
+            bridge.stopListening()
+            _isChatDictating.value = false
+            _chatDictationStatus.value = ""
+            return
+        }
+        if (!bridge.hasMicPermission()) {
+            _feedback.value = FeedbackBanner("Allow microphone access to dictate messages.", isError = true)
+            return
+        }
+        RedsSoundEngine.playTap()
+        _isChatDictating.value = true
+        val activeMic = smartMicState.value.activeMic?.deviceTypeLabel ?: "Working Mic"
+        _chatDictationStatus.value = "Listening · $activeMic"
+        bridge.startListening(
+            onFinalSpeech = { text ->
+                _isChatDictating.value = false
+                _chatDictationStatus.value = ""
+                if (text.isNotBlank()) onTranscriptReady(text)
+            },
+            onErrorOrSilence = { _, _ ->
+                _isChatDictating.value = false
+                _chatDictationStatus.value = ""
+                _feedback.value = FeedbackBanner("No clear speech heard. Tap mic to try again (auto-checked all mics).")
+            },
+        )
+    }
+
+    fun sendChatMessage(context: Context, rawPrompt: String) {
+        val photoUriStr = _attachedPhotoUri.value
+        if (photoUriStr != null) {
+            sendMessageWithPhoto(context, rawPrompt, photoUriStr)
+            return
+        }
+        if (_isWebSearchEnabled.value && connectivityMonitor.isOnline.value && webResearchEngine != null) {
+            sendMessageWithWebResearch(rawPrompt)
+            return
+        }
+        sendMessage(rawPrompt)
+    }
+
+    private fun sendMessageWithPhoto(context: Context, rawPrompt: String, uriString: String) {
+        val prompt = rawPrompt.trim().ifBlank { "Analyze this photo and explain what stands out." }
+        val analyzer = visionAnalyzer ?: run {
+            sendMessage(prompt)
+            return
+        }
+        if (!connectivityMonitor.isOnline.value) {
+            _feedback.value = FeedbackBanner("Photo analysis requires an internet connection.", isError = true)
+            return
+        }
+        _attachedPhotoUri.value = null
+        RedsSoundEngine.playSend()
+        activeStreamJob?.cancel()
+        activeStreamJob = viewModelScope.launch {
+            val prefs = preferences.value
+            val now = System.currentTimeMillis()
+            val convId = _chatState.value.activeConversationId ?: localRepository.createConversation(
+                title = deriveConversationTitle("Photo: $prompt"),
+            ).id
+
+            _chatState.update {
+                it.copy(
+                    activeConversationId = convId,
+                    isStreaming = true,
+                    streamingText = "Analyzing photo...",
+                    lastErrorMessage = null,
+                    lastFailedPrompt = null,
+                )
+            }
+
+            localRepository.saveMessageAndUpdateConversation(
+                message = Message(
+                    id = UUID.randomUUID().toString(),
+                    conversationId = convId,
+                    role = MessageRole.USER,
+                    content = "[Photo attached] $prompt",
+                    reasoningMode = prefs.reasoningMode,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+                derivedTitleIfDefault = deriveConversationTitle("Photo: $prompt"),
+            )
+
+            try {
+                val bitmap = analyzer.loadScaledBitmap(context, Uri.parse(uriString))
+                    ?: throw IllegalStateException("Could not open the selected photo.")
+                val answer = try {
+                    analyzer.analyzeImageForChat(bitmap, prompt)
+                } finally {
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                }
+                RedsSoundEngine.playComplete()
+                val replyTime = System.currentTimeMillis()
+                val assistantMsgId = UUID.randomUUID().toString()
+                localRepository.saveMessageAndUpdateConversation(
+                    Message(
+                        id = assistantMsgId,
+                        conversationId = convId,
+                        role = MessageRole.ASSISTANT,
+                        content = answer,
+                        reasoningMode = prefs.reasoningMode,
+                        providerAdapterId = "gemini-vision",
+                        latencyMs = replyTime - now,
+                        createdAt = replyTime,
+                        updatedAt = replyTime,
+                    ),
+                )
+                if (prefs.autoSpeakResponses) {
+                    voiceIo?.speak(
+                        text = answer,
+                        persona = prefs.liveVoicePersona,
+                        flush = true,
+                        itemId = assistantMsgId,
+                        customVoiceId = prefs.customVoiceId,
+                    )
+                }
+                _chatState.update { it.copy(isStreaming = false, streamingText = "", activeAdapterId = "gemini-vision") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RedsAiViewModel", "Vision chat failed", e)
+                RedsSoundEngine.playError()
+                val errMsg = e.localizedMessage ?: "Failed to analyze photo."
+                localRepository.saveMessageAndUpdateConversation(
+                    Message(
+                        id = UUID.randomUUID().toString(),
+                        conversationId = convId,
+                        role = MessageRole.ASSISTANT,
+                        content = errMsg,
+                        reasoningMode = prefs.reasoningMode,
+                        isError = true,
+                        createdAt = System.currentTimeMillis(),
+                        updatedAt = System.currentTimeMillis(),
+                    ),
+                )
+                _chatState.update { it.copy(isStreaming = false, streamingText = "", lastErrorMessage = errMsg) }
+            }
+        }
+    }
+
+    private fun sendMessageWithWebResearch(rawPrompt: String) {
+        val prompt = rawPrompt.trim()
+        if (prompt.isEmpty()) return
+        val engine = webResearchEngine ?: run {
+            sendMessage(prompt)
+            return
+        }
+        RedsSoundEngine.playSend()
+        activeStreamJob?.cancel()
+        activeStreamJob = viewModelScope.launch {
+            val prefs = preferences.value
+            val now = System.currentTimeMillis()
+            val convId = _chatState.value.activeConversationId ?: localRepository.createConversation(
+                title = deriveConversationTitle(prompt),
+            ).id
+
+            _chatState.update {
+                it.copy(
+                    activeConversationId = convId,
+                    isStreaming = true,
+                    streamingText = "Searching live web sources...",
+                    lastErrorMessage = null,
+                    lastFailedPrompt = null,
+                )
+            }
+
+            localRepository.saveMessageAndUpdateConversation(
+                message = Message(
+                    id = UUID.randomUUID().toString(),
+                    conversationId = convId,
+                    role = MessageRole.USER,
+                    content = prompt,
+                    reasoningMode = prefs.reasoningMode,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+                derivedTitleIfDefault = deriveConversationTitle(prompt),
+            )
+
+            try {
+                val answer = engine.research(prompt)
+                RedsSoundEngine.playComplete()
+                val replyTime = System.currentTimeMillis()
+                val assistantMsgId = UUID.randomUUID().toString()
+                localRepository.saveMessageAndUpdateConversation(
+                    Message(
+                        id = assistantMsgId,
+                        conversationId = convId,
+                        role = MessageRole.ASSISTANT,
+                        content = answer,
+                        reasoningMode = prefs.reasoningMode,
+                        providerAdapterId = "google-search-grounded",
+                        latencyMs = replyTime - now,
+                        createdAt = replyTime,
+                        updatedAt = replyTime,
+                    ),
+                )
+                if (prefs.autoSpeakResponses) {
+                    voiceIo?.speak(
+                        text = answer,
+                        persona = prefs.liveVoicePersona,
+                        flush = true,
+                        itemId = assistantMsgId,
+                        customVoiceId = prefs.customVoiceId,
+                    )
+                }
+                _chatState.update { it.copy(isStreaming = false, streamingText = "", activeAdapterId = "google-search-grounded") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RedsAiViewModel", "Web search failed", e)
+                RedsSoundEngine.playError()
+                val errMsg = e.localizedMessage ?: "Live web search failed."
+                _chatState.update { it.copy(isStreaming = false, streamingText = "", lastErrorMessage = errMsg, lastFailedPrompt = prompt) }
+                _feedback.value = FeedbackBanner(errMsg, isError = true)
+            }
+        }
+    }
+
+    fun analyzePhotoToMemoryVault(context: Context, uri: Uri) {
+        val analyzer = visionAnalyzer ?: run {
+            _feedback.value = FeedbackBanner("Vision analyzer unavailable.", isError = true)
+            return
+        }
+        if (!connectivityMonitor.isOnline.value) {
+            _feedback.value = FeedbackBanner("Analyzing a photo requires internet connectivity.", isError = true)
+            return
+        }
+        viewModelScope.launch {
+            _isAnalyzingVision.value = true
+            try {
+                val bitmap = analyzer.loadScaledBitmap(context, uri)
+                    ?: throw IllegalStateException("Could not open the selected photo.")
+                val observation = try {
+                    analyzer.analyzeImageForMemoryVault(bitmap)
+                } finally {
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                }
+                saveVisualObservation(observation.title, observation.description, sourceLabel = "Gemini Vision")
+                _feedback.value = FeedbackBanner("Saved visual analysis: ${observation.title}")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RedsAiViewModel", "Memory vault vision failed", e)
+                _feedback.value = FeedbackBanner(e.localizedMessage ?: "Failed to analyze photo.", isError = true)
+            } finally {
+                _isAnalyzingVision.value = false
+            }
+        }
+    }
+
+    fun previewVoicePersona(persona: LiveVoicePersona) {
+        val sampleLine = when (persona) {
+            LiveVoicePersona.AOEDE -> "Hey, I'm Aoede. Warm, relaxed, and ready whenever you want to talk something through."
+            LiveVoicePersona.SULAFAT -> "Hi there, I'm Sulafat. Take your time—let's think through this together."
+            LiveVoicePersona.VINDEMIATRIX -> "Hello, I'm Vindemiatrix. Calm, clear, and right here whenever you need a hand."
+            LiveVoicePersona.DESPINA -> "Hey, I'm Despina. Smooth studio clarity with a natural human pace."
+            LiveVoicePersona.KORE -> "I'm Kore. Grounded, focused, and ready to dig into your next big idea."
+            LiveVoicePersona.ZEPHYR -> "Hey! I'm Zephyr. Bright, curious, and ready to explore whatever is on your mind."
+            LiveVoicePersona.ACHIRD -> "Hey, I'm Achird. Easygoing, honest, and happy to bounce ideas around."
+            LiveVoicePersona.ALGIEBA -> "I'm Algieba. Smooth, composed, and built for clear, unhurried conversations."
+            LiveVoicePersona.PUCK -> "What's up, I'm Puck! Fast-thinking, sharp, and always down to brainstorm."
+            LiveVoicePersona.CHARON -> "I'm Charon. Deep, steady, and focused on getting straight to what matters."
+        }
+        toggleTextAudioPlayback(
+            itemId = "${com.example.core.audio.VOICE_PREVIEW_ITEM_PREFIX}${persona.name}",
+            text = sampleLine,
+        )
     }
 
     fun currentUserIdentityHint(): String? {
@@ -798,6 +1147,9 @@ class RedsAiViewModel(
             authAdapter: AuthenticationServiceAdapter,
             cloudSyncAdapter: CloudSyncAdapter,
             voiceIo: VoiceIoBridge? = null,
+            smartMicrophoneManager: SmartMicrophoneManager? = null,
+            visionAnalyzer: GeminiVisionAnalyzer? = null,
+            webResearchEngine: GeminiWebResearchEngine? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -810,6 +1162,9 @@ class RedsAiViewModel(
                     authAdapter = authAdapter,
                     cloudSyncAdapter = cloudSyncAdapter,
                     voiceIo = voiceIo,
+                    smartMicrophoneManager = smartMicrophoneManager,
+                    visionAnalyzer = visionAnalyzer,
+                    webResearchEngine = webResearchEngine,
                 ) as T
             }
         }

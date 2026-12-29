@@ -176,6 +176,22 @@ fun RedsAiApp(
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     val edgeState by viewModel.edgeState.collectAsStateWithLifecycle()
     val playingItemId by viewModel.playingItemId.collectAsStateWithLifecycle()
+    val smartMicState by viewModel.smartMicState.collectAsStateWithLifecycle()
+    val isWebSearchEnabled by viewModel.isWebSearchEnabled.collectAsStateWithLifecycle()
+    val isChatDictating by viewModel.isChatDictating.collectAsStateWithLifecycle()
+    val chatDictationStatus by viewModel.chatDictationStatus.collectAsStateWithLifecycle()
+    val attachedPhotoUri by viewModel.attachedPhotoUri.collectAsStateWithLifecycle()
+    val isAnalyzingVision by viewModel.isAnalyzingVision.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        val hasMic = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (hasMic && smartMicState.lastScanTimestamp == 0L) {
+            viewModel.scanWorkingMic()
+        }
+    }
 
     LaunchedEffect(feedback) {
         val current = feedback ?: return@LaunchedEffect
@@ -185,6 +201,7 @@ fun RedsAiApp(
 
     val studioUiStateState = studioViewModel?.uiState?.collectAsStateWithLifecycle()
     val studioGalleryState = studioViewModel?.galleryRecords?.collectAsStateWithLifecycle()
+    val studioAiImageState = studioViewModel?.aiImageState?.collectAsStateWithLifecycle()
     val studioStatus = studioUiStateState?.value?.statusMessage
     LaunchedEffect(studioStatus) {
         val msg = studioStatus ?: return@LaunchedEffect
@@ -220,6 +237,9 @@ fun RedsAiApp(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         liveChatViewModel?.onMicPermissionUpdated(granted)
+        if (granted) {
+            viewModel.scanWorkingMic()
+        }
     }
 
     val activeConversation = conversations.firstOrNull { it.id == chatState.activeConversationId }
@@ -463,7 +483,7 @@ fun RedsAiApp(
                                 providerStatuses = providerStatuses,
                                 memoryCount = memories.size,
                                 projectCount = projects.size,
-                                onSendMessage = viewModel::sendMessage,
+                                onSendMessage = { text -> viewModel.sendChatMessage(context, text) },
                                 onStopStreaming = viewModel::stopStreaming,
                                 onRetry = viewModel::retryLastFailedPrompt,
                                 onNewConversation = viewModel::startNewConversation,
@@ -479,6 +499,25 @@ fun RedsAiApp(
                                 playingMessageId = playingItemId,
                                 onTogglePlayAudio = viewModel::toggleMessageAudioPlayback,
                                 onToggleAutoSpeak = viewModel::setAutoSpeakResponses,
+                                isWebSearchEnabled = isWebSearchEnabled,
+                                onToggleWebSearch = viewModel::toggleWebSearch,
+                                isDictating = isChatDictating,
+                                dictationStatus = chatDictationStatus,
+                                attachedPhotoUri = attachedPhotoUri,
+                                onAttachPhoto = viewModel::attachPhoto,
+                                onToggleDictation = { onTranscriptReady ->
+                                    val hasMic = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.RECORD_AUDIO,
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (!hasMic) {
+                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    } else {
+                                        viewModel.startOrStopChatDictation(onTranscriptReady)
+                                    }
+                                },
+                                smartMicState = smartMicState,
+                                onScanWorkingMic = viewModel::scanWorkingMic,
                             )
                         }
 
@@ -525,6 +564,8 @@ fun RedsAiApp(
                                 onDeleteProject = viewModel::deleteProject,
                                 onSaveVisualObservation = viewModel::saveVisualObservation,
                                 onDeleteVisualObservation = viewModel::deleteVisualObservation,
+                                isAnalyzingVision = isAnalyzingVision,
+                                onAnalyzePhoto = { uri -> viewModel.analyzePhotoToMemoryVault(context, uri) },
                             )
                         }
 
@@ -555,6 +596,9 @@ fun RedsAiApp(
                                     onSaveRecordToGallery = { record, onSafFallback ->
                                         studioViewModel.saveRecordToGallery(context, record, onSafFallback)
                                     },
+                                    aiImageState = studioAiImageState?.value ?: com.example.ui.viewmodel.AiImageGenUiState.Idle,
+                                    onGenerateAiImage = studioViewModel::generateAiImage,
+                                    onClearAiImage = studioViewModel::clearAiImage,
                                 )
                             }
                         }
@@ -588,7 +632,20 @@ fun RedsAiApp(
                                 onSetSoundEffectsEnabled = viewModel::setSoundEffectsEnabled,
                                 onSetHapticsEnabled = viewModel::setHapticsEnabled,
                                 onSetAutoSpeakResponses = viewModel::setAutoSpeakResponses,
+                                onSelectVoicePersona = { persona ->
+                                    viewModel.setLiveVoicePersona(persona)
+                                    liveChatViewModel?.selectPersona(persona)
+                                },
+                                onSetCustomVoiceId = { voiceId ->
+                                    viewModel.setCustomVoiceId(voiceId)
+                                    liveChatViewModel?.selectCustomVoiceId(voiceId)
+                                },
+                                onPreviewVoicePersona = viewModel::previewVoicePersona,
+                                playingItemId = playingItemId,
                                 onReplayLoadingScreen = { showLaunchSplash = true },
+                                smartMicState = smartMicState,
+                                onScanWorkingMic = viewModel::scanWorkingMic,
+                                onSelectManualMic = viewModel::selectManualMic,
                             )
                         }
                     }
@@ -683,6 +740,8 @@ fun RedsAiApp(
                             onClose = ::closeLiveChatWindow,
                             playingEntryId = playingEntryId,
                             onTogglePlayEntry = liveVm::toggleEntryPlayback,
+                            smartMicState = smartMicState,
+                            onScanWorkingMic = viewModel::scanWorkingMic,
                         )
                     } else {
                         Box(

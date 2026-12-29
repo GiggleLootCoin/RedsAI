@@ -49,10 +49,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.domain.model.Conversation
 import com.example.domain.model.SyncItemStatus
 import com.example.ui.components.StudioAtmosphericBackdrop
-import com.example.ui.components.SectionHeaderCard
+import com.example.ui.components.StudioHeroArtworkBanner
 import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
@@ -98,9 +99,12 @@ fun HistoryScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            SectionHeaderCard(
+            StudioHeroArtworkBanner(
+                artworkRes = R.drawable.img_hero_welcome,
                 title = "Dialogue History",
                 subtitle = "${conversations.size} local conversations · Searchable offline",
+                badgeLabel = "ARCHIVE",
+                height = 118.dp,
                 trailing = {
                     Button(
                         onClick = onNewConversation,

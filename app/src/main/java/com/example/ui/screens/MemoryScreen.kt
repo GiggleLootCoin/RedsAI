@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -29,6 +33,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -49,22 +54,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.domain.model.MemoryCategory
 import com.example.domain.model.MemoryItem
 import com.example.domain.model.ProjectRecord
 import com.example.domain.model.VisualObservationRecord
 import com.example.ui.components.StudioAtmosphericBackdrop
-import com.example.ui.components.SectionHeaderCard
+import com.example.ui.components.StudioHeroArtworkBanner
 import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
+import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.ErrorCrimson
 import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
 import com.example.ui.theme.GraphiteSurface
-import com.example.ui.theme.ObsidianBlack
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
 
@@ -88,12 +94,21 @@ fun MemoryScreen(
     onDeleteProject: (String) -> Unit,
     onSaveVisualObservation: (String, String, String) -> Unit,
     onDeleteVisualObservation: (String) -> Unit,
+    isAnalyzingVision: Boolean = false,
+    onAnalyzePhoto: ((Uri) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var activeTab by remember { mutableStateOf(MemoryTab.MEMORIES) }
     var showAddMemoryDialog by remember { mutableStateOf(false) }
     var showAddProjectDialog by remember { mutableStateOf(false) }
     var showAddVisualDialog by remember { mutableStateOf(false) }
+    val visionPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            onAnalyzePhoto?.invoke(uri)
+        }
+    }
 
     StudioAtmosphericBackdrop(
         modifier = modifier.fillMaxSize(),
@@ -109,9 +124,12 @@ fun MemoryScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            SectionHeaderCard(
+            StudioHeroArtworkBanner(
+                artworkRes = R.drawable.img_memory_vault,
                 title = "Personal Memory Vault",
-                subtitle = "Local-first memories, projects & visual observation logs",
+                subtitle = "Local-first memories, projects & Gemini Vision logs",
+                badgeLabel = "VAULT",
+                height = 122.dp,
                 trailing = {
                     Button(
                         onClick = {
@@ -328,11 +346,68 @@ fun MemoryScreen(
                     }
 
                     MemoryTab.VISUAL -> {
+                        if (onAnalyzePhoto != null) {
+                            item(key = "vision_action_card") {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = GraphiteElevated,
+                                    shape = MaterialTheme.shapes.large,
+                                    border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.55f)),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.AddPhotoAlternate,
+                                            contentDescription = null,
+                                            tint = CrimsonHover,
+                                            modifier = Modifier.size(28.dp),
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Vision Analysis",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = PlatinumText,
+                                            )
+                                            Text(
+                                                text = "Pick any photo to analyze and store automatically in your vault.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = AshText,
+                                            )
+                                        }
+                                        Button(
+                                            onClick = {
+                                                visionPhotoPicker.launch(
+                                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                                )
+                                            },
+                                            enabled = !isAnalyzingVision,
+                                            colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
+                                            modifier = Modifier.testTag("analyze_photo_memory_button"),
+                                        ) {
+                                            if (isAnalyzingVision) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(16.dp),
+                                                    color = PlatinumText,
+                                                    strokeWidth = 2.dp,
+                                                )
+                                            } else {
+                                                Text("Analyze")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         if (visualObservations.isEmpty()) {
                             item {
                                 EmptyVaultCard(
-                                    title = "Visual Observation Log Ready",
-                                    body = "Prepared for Phase 2 camera & vision integrations. You can log manual visual notes locally right now.",
+                                    title = "No Visual Records Yet",
+                                    body = "Tap Analyze above to inspect a photo with Gemini Vision, or tap Add to log a manual visual note.",
                                 )
                             }
                         } else {

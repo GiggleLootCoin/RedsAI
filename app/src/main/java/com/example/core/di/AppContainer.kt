@@ -2,12 +2,18 @@ package com.example.core.di
 
 import android.content.Context
 import com.example.core.audio.AndroidVoiceIoBridge
+import com.example.core.audio.GeminiNeuralTtsEngine
+import com.example.core.audio.SmartMicrophoneManager
 import com.example.core.audio.VoiceIoBridge
 import com.example.core.device.DeviceCapabilityDetector
 import com.example.core.network.AndroidConnectivityMonitor
 import com.example.core.network.ConnectivityMonitor
 import com.example.data.ai.DefaultProviderAvailabilityMonitor
 import com.example.data.ai.FirebaseAiInferenceEngine
+import com.example.data.ai.GeminiImageGeneratorEngine
+import com.example.data.ai.GeminiSpeechTranscriber
+import com.example.data.ai.GeminiVisionAnalyzer
+import com.example.data.ai.GeminiWebResearchEngine
 import com.example.data.ai.HybridEdgeFunctionExecutor
 import com.example.data.ai.PreparedImageGenerationAdapter
 import com.example.data.ai.PreparedInternetResearchAdapter
@@ -108,8 +114,38 @@ class AppContainer(context: Context) {
         FirestoreCloudSyncAdapter(appContext)
     }
 
+    private val neuralTtsEngine: GeminiNeuralTtsEngine by lazy {
+        GeminiNeuralTtsEngine()
+    }
+
+    val smartMicrophoneManager: SmartMicrophoneManager by lazy {
+        SmartMicrophoneManager(appContext)
+    }
+
+    private val speechTranscriber: GeminiSpeechTranscriber by lazy {
+        GeminiSpeechTranscriber()
+    }
+
+    val visionAnalyzer: GeminiVisionAnalyzer by lazy {
+        GeminiVisionAnalyzer()
+    }
+
+    val webResearchEngine: GeminiWebResearchEngine by lazy {
+        GeminiWebResearchEngine()
+    }
+
+    val imageGeneratorEngine: GeminiImageGeneratorEngine by lazy {
+        GeminiImageGeneratorEngine()
+    }
+
     val voiceIoBridge: VoiceIoBridge by lazy {
-        AndroidVoiceIoBridge(appContext)
+        AndroidVoiceIoBridge(
+            context = appContext,
+            neuralTts = neuralTtsEngine,
+            isOnlineProvider = { connectivityMonitor.isOnline.value },
+            smartMic = smartMicrophoneManager,
+            speechTranscriber = speechTranscriber,
+        )
     }
 }
 

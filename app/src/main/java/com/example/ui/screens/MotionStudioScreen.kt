@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.GifBox
@@ -30,6 +33,7 @@ import androidx.compose.material.icons.filled.MovieCreation
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
@@ -38,6 +42,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -60,11 +65,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.media.DeviceMediaExporter
 import com.example.domain.model.GeneratedMediaRecord
 import com.example.domain.model.MediaOutputFormat
@@ -77,21 +86,23 @@ import com.example.domain.model.StudioGenerationState
 import com.example.domain.model.StudioInputMode
 import com.example.domain.model.StudioQualityPreset
 import com.example.ui.components.StudioAtmosphericBackdrop
-import com.example.ui.components.SectionHeaderCard
+import com.example.ui.components.StudioHeroArtworkBanner
 import com.example.ui.components.StudioPreviewPlayer
 import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
+import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.ErrorCrimson
-import com.example.ui.theme.GraphiteDeep
 import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
+import com.example.ui.theme.GraphiteOutlineStrong
 import com.example.ui.theme.GraphiteSurface
-import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.GraphiteDeep
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
+import com.example.ui.viewmodel.AiImageGenUiState
 import com.example.ui.viewmodel.StudioUiState
 
 @Composable
@@ -118,6 +129,9 @@ fun MotionStudioScreen(
     onCancelGeneration: () -> Unit,
     onDeleteRecord: (GeneratedMediaRecord) -> Unit,
     onSaveRecordToGallery: (GeneratedMediaRecord, (GeneratedMediaRecord) -> Unit) -> Unit,
+    aiImageState: AiImageGenUiState = AiImageGenUiState.Idle,
+    onGenerateAiImage: ((String) -> Unit)? = null,
+    onClearAiImage: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -194,9 +208,12 @@ fun MotionStudioScreen(
                         .weight(0.45f)
                         .fillMaxHeight(),
                 ) {
-                    SectionHeaderCard(
-                        title = "Motion Studio",
-                        subtitle = "Unrestricted GIF & MP4 generator · Free · No watermarks · Offline ready",
+                    StudioHeroArtworkBanner(
+                        artworkRes = R.drawable.img_motion_studio,
+                        title = "Motion & AI Studio",
+                        subtitle = "AI image generation plus unrestricted GIF & MP4 reels",
+                        badgeLabel = "STUDIO",
+                        height = 118.dp,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     StudioPreviewPlayer(spec = spec)
@@ -242,6 +259,9 @@ fun MotionStudioScreen(
                     onSaveRecord = ::launchSave,
                     onShareRecord = ::launchShare,
                     onDeleteRecord = onDeleteRecord,
+                    aiImageState = aiImageState,
+                    onGenerateAiImage = onGenerateAiImage,
+                    onClearAiImage = onClearAiImage,
                 )
             }
         } else {
@@ -278,6 +298,9 @@ fun MotionStudioScreen(
                 onSaveRecord = ::launchSave,
                 onShareRecord = ::launchShare,
                 onDeleteRecord = onDeleteRecord,
+                aiImageState = aiImageState,
+                onGenerateAiImage = onGenerateAiImage,
+                onClearAiImage = onClearAiImage,
             )
         }
     }
@@ -322,6 +345,9 @@ private fun StudioControlsAndGalleryList(
     onSaveRecord: (GeneratedMediaRecord) -> Unit,
     onShareRecord: (GeneratedMediaRecord) -> Unit,
     onDeleteRecord: (GeneratedMediaRecord) -> Unit,
+    aiImageState: AiImageGenUiState = AiImageGenUiState.Idle,
+    onGenerateAiImage: ((String) -> Unit)? = null,
+    onClearAiImage: (() -> Unit)? = null,
 ) {
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = CrimsonPrimary,
@@ -338,13 +364,28 @@ private fun StudioControlsAndGalleryList(
     ) {
         if (showTopPreview) {
             item(key = "header") {
-                SectionHeaderCard(
-                    title = "Motion Studio",
-                    subtitle = "Unrestricted GIF & MP4 generator · Free · No watermarks · Offline ready",
+                StudioHeroArtworkBanner(
+                    artworkRes = R.drawable.img_motion_studio,
+                    title = "Motion & AI Studio",
+                    subtitle = "AI image generation plus unrestricted GIF & MP4 reels",
+                    badgeLabel = "STUDIO",
+                    height = 118.dp,
                 )
             }
             item(key = "preview") {
                 StudioPreviewPlayer(spec = uiState.toProjectSpec())
+            }
+        }
+
+        if (onGenerateAiImage != null) {
+            item(key = "ai_image_studio") {
+                AiImageStudioCard(
+                    state = aiImageState,
+                    isOnline = isOnline,
+                    onGenerate = onGenerateAiImage,
+                    onClear = { onClearAiImage?.invoke() },
+                    fieldColors = fieldColors,
+                )
             }
         }
 
@@ -532,7 +573,7 @@ private fun StudioControlsAndGalleryList(
                                         )
                                         Text(
                                             text = buildString {
-                                                append(String.format("%.1fs", scene.durationMs / 1000f))
+                                                append(String.format(java.util.Locale.US, "%.1fs", scene.durationMs / 1000f))
                                                 append(" · ")
                                                 append(if (scene.photoUriString != null) "Photo" else scene.motionPattern.label)
                                                 if (scene.subcaption.isNotBlank()) {
@@ -940,7 +981,7 @@ private fun SceneEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    text = "Duration: ${String.format("%.1fs", durationMs / 1000f)}",
+                    text = "Duration: ${String.format(java.util.Locale.US, "%.1fs", durationMs / 1000f)}",
                     style = MaterialTheme.typography.labelMedium,
                     color = AshText,
                 )
@@ -996,10 +1037,141 @@ private fun SceneEditorDialog(
     )
 }
 
+@Composable
+private fun AiImageStudioCard(
+    state: AiImageGenUiState,
+    isOnline: Boolean,
+    onGenerate: (String) -> Unit,
+    onClear: () -> Unit,
+    fieldColors: androidx.compose.material3.TextFieldColors,
+) {
+    var imagePrompt by remember { mutableStateOf("") }
+    Surface(
+        color = GraphiteSurface.copy(alpha = 0.95f),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.55f)),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AutoAwesome,
+                        contentDescription = null,
+                        tint = CrimsonHover,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = "AI IMAGE STUDIO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CrimsonHover,
+                    )
+                }
+                if (state is AiImageGenUiState.Success) {
+                    IconButton(onClick = onClear) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = "Clear generated image",
+                            tint = AshText,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Generate custom high-resolution artwork with Gemini Nano Banana 2.1.",
+                style = MaterialTheme.typography.bodySmall,
+                color = AshText,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = imagePrompt,
+                onValueChange = { imagePrompt = it },
+                placeholder = { Text("Describe the scene, lighting, mood, or subject...", color = SteelText) },
+                minLines = 2,
+                maxLines = 3,
+                colors = fieldColors,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ai_image_prompt_input"),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = { onGenerate(imagePrompt) },
+                enabled = isOnline && state !is AiImageGenUiState.Loading && imagePrompt.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("ai_image_generate_button"),
+            ) {
+                if (state is AiImageGenUiState.Loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        color = PlatinumText,
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Generating Artwork...")
+                } else {
+                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (isOnline) "Generate AI Image" else "Offline — Connect to Generate")
+                }
+            }
+
+            when (state) {
+                is AiImageGenUiState.Idle -> Unit
+                is AiImageGenUiState.Loading -> {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = CrimsonPrimary,
+                        trackColor = GraphiteElevated,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Rendering your image — this usually takes 15–45 seconds.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AshText,
+                    )
+                }
+                is AiImageGenUiState.Success -> {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Image(
+                        bitmap = state.bitmap.asImageBitmap(),
+                        contentDescription = state.prompt,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(14.dp)),
+                    )
+                }
+                is AiImageGenUiState.Error -> {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = state.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ErrorCrimson,
+                    )
+                }
+            }
+        }
+    }
+}
+
 private fun formatFileSize(bytes: Long): String {
     return when {
         bytes < 1024L -> "${bytes} B"
         bytes < 1024L * 1024L -> "${bytes / 1024L} KB"
-        else -> String.format("%.2f MB", bytes / (1024f * 1024f))
+        else -> String.format(java.util.Locale.US, "%.2f MB", bytes / (1024f * 1024f))
     }
 }

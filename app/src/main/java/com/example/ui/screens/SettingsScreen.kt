@@ -1,7 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,12 +18,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,10 +38,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +57,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.core.audio.MicHealthStatus
+import com.example.core.audio.SmartMicState
+import com.example.core.audio.VOICE_PREVIEW_ITEM_PREFIX
 import com.example.domain.model.DeviceCapability
+import com.example.domain.model.LiveVoicePersona
 import com.example.domain.model.ProviderHealth
 import com.example.domain.model.ProviderSelectionMode
 import com.example.domain.model.ProviderStatus
@@ -66,6 +76,7 @@ import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AmberStatus
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
+import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.ErrorCrimson
@@ -73,7 +84,6 @@ import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
 import com.example.ui.theme.GraphiteOutlineStrong
 import com.example.ui.theme.GraphiteSurface
-import com.example.ui.theme.ObsidianBlack
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
 
@@ -104,7 +114,14 @@ fun SettingsScreen(
     onSetSoundEffectsEnabled: ((Boolean) -> Unit)? = null,
     onSetHapticsEnabled: ((Boolean) -> Unit)? = null,
     onSetAutoSpeakResponses: ((Boolean) -> Unit)? = null,
+    onSelectVoicePersona: ((LiveVoicePersona) -> Unit)? = null,
+    onSetCustomVoiceId: ((String) -> Unit)? = null,
+    onPreviewVoicePersona: ((LiveVoicePersona) -> Unit)? = null,
+    playingItemId: String? = null,
     onReplayLoadingScreen: (() -> Unit)? = null,
+    smartMicState: SmartMicState? = null,
+    onScanWorkingMic: (() -> Unit)? = null,
+    onSelectManualMic: ((String?) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var confirmDeleteLocal by remember { mutableStateOf(false) }
@@ -212,13 +229,236 @@ fun SettingsScreen(
                 }
             }
 
-            if (onSetSoundEffectsEnabled != null || onSetHapticsEnabled != null || onSetAutoSpeakResponses != null) {
+            if (smartMicState != null) {
+                item {
+                    SettingsGroupCard(title = "Smart Microphone Auto-Detection") {
+                        Text(
+                            text = smartMicState.statusMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AshText,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Button(
+                                onClick = { onScanWorkingMic?.invoke() },
+                                enabled = !smartMicState.isScanning,
+                                colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
+                                modifier = Modifier.testTag("scan_working_mic_button"),
+                            ) {
+                                if (smartMicState.isScanning) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        color = Color.White,
+                                        strokeWidth = 2.dp,
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Scanning...")
+                                } else {
+                                    Icon(Icons.Outlined.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Scan & Pick Working Mic")
+                                }
+                            }
+                            if (smartMicState.manualOverrideId != null && onSelectManualMic != null) {
+                                OutlinedButton(
+                                    onClick = { onSelectManualMic(null) },
+                                    border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                                    modifier = Modifier.testTag("auto_mic_mode_button"),
+                                ) {
+                                    Text("Auto", color = PlatinumText)
+                                }
+                            }
+                        }
+                        if (smartMicState.candidates.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                smartMicState.candidates.forEach { mic ->
+                                    val healthColor = when (mic.status) {
+                                        MicHealthStatus.WORKING -> EmeraldStatus
+                                        MicHealthStatus.LOW_SIGNAL -> AmberStatus
+                                        MicHealthStatus.DEAD_OR_SILENT, MicHealthStatus.ERROR -> ErrorCrimson
+                                        MicHealthStatus.UNTESTED -> SteelText
+                                    }
+                                    Surface(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .minimumInteractiveComponentSize()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable(enabled = onSelectManualMic != null) {
+                                                onSelectManualMic?.invoke(mic.id)
+                                            },
+                                        color = if (mic.isSelected) CrimsonContainer.copy(alpha = 0.35f) else GraphiteElevated,
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (mic.isSelected) CrimsonHover else GraphiteOutline,
+                                        ),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            StudioSignalLed(color = healthColor, pulse = mic.isSelected, size = 7.dp)
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = mic.label,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = PlatinumText,
+                                                )
+                                                val dbText = if (mic.status == MicHealthStatus.UNTESTED) {
+                                                    "Tap Scan to measure signal"
+                                                } else {
+                                                    String.format(java.util.Locale.US, "Signal %.0f dB", mic.rmsDb)
+                                                }
+                                                Text(
+                                                    text = if (mic.isSelected) "ACTIVE · $dbText" else dbText,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (mic.isSelected) CrimsonHover else AshText,
+                                                )
+                                            }
+                                            Text(
+                                                text = mic.status.label,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = healthColor,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (onSetSoundEffectsEnabled != null || onSetHapticsEnabled != null || onSetAutoSpeakResponses != null || onSelectVoicePersona != null) {
                 item {
                     SettingsGroupCard(title = "Experience & Sound") {
+                        if (onSelectVoicePersona != null) {
+                            val selectedVoice = preferences.liveVoicePersona
+                            val previewId = "$VOICE_PREVIEW_ITEM_PREFIX${selectedVoice.name}"
+                            val isPreviewing = playingItemId == previewId
+                            Text(
+                                text = "Neural Voice Persona",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = PlatinumText,
+                            )
+                            Text(
+                                text = "${selectedVoice.label} · ${selectedVoice.description}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AshText,
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                LiveVoicePersona.entries.forEach { persona ->
+                                    val isSelected = persona == selectedVoice
+                                    FilterChip(
+                                        selected = isSelected,
+                                        onClick = { onSelectVoicePersona(persona) },
+                                        label = { Text(persona.label) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = CrimsonContainer,
+                                            selectedLabelColor = PlatinumText,
+                                        ),
+                                        modifier = Modifier.testTag("settings_voice_${persona.name.lowercase()}"),
+                                    )
+                                }
+                            }
+                            if (onSetCustomVoiceId != null) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                var customVoiceDraft by remember(preferences.customVoiceId) {
+                                    mutableStateOf(preferences.customVoiceId)
+                                }
+                                Text(
+                                    text = "Custom Cloned Voice ID (Optional)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = PlatinumText,
+                                )
+                                Text(
+                                    text = "Paste a custom voice ID (voice_... or voicekey_...) to respond in your replicated voice. Leave blank to use ${selectedVoice.voiceId}.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AshText,
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                OutlinedTextField(
+                                    value = customVoiceDraft,
+                                    onValueChange = { customVoiceDraft = it },
+                                    singleLine = true,
+                                    placeholder = { Text("voice_...", color = SteelText) },
+                                    trailingIcon = if (customVoiceDraft.isNotEmpty()) {
+                                        {
+                                            IconButton(
+                                                onClick = {
+                                                    customVoiceDraft = ""
+                                                    onSetCustomVoiceId("")
+                                                },
+                                                modifier = Modifier.testTag("clear_custom_voice_id_button"),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Close,
+                                                    contentDescription = "Clear custom voice ID",
+                                                    tint = AshText,
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("custom_voice_id_input"),
+                                )
+                                if (customVoiceDraft.trim() != preferences.customVoiceId.trim()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Button(
+                                        onClick = { onSetCustomVoiceId(customVoiceDraft.trim()) },
+                                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
+                                        modifier = Modifier.testTag("save_custom_voice_id_button"),
+                                    ) {
+                                        Text("Apply Voice ID")
+                                    }
+                                }
+                            }
+                            if (onPreviewVoicePersona != null) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                val previewLabel = preferences.customVoiceId.trim()
+                                    .takeIf { it.isNotEmpty() }
+                                    ?.let { "Custom Voice" }
+                                    ?: selectedVoice.voiceId
+                                OutlinedButton(
+                                    onClick = { onPreviewVoicePersona(selectedVoice) },
+                                    border = BorderStroke(1.dp, if (isPreviewing) CrimsonPrimary else GraphiteOutline),
+                                    modifier = Modifier.testTag("preview_voice_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPreviewing) Icons.Outlined.Stop else Icons.Outlined.VolumeUp,
+                                        contentDescription = if (isPreviewing) "Stop voice preview" else "Preview selected voice",
+                                        tint = if (isPreviewing) CrimsonPrimary else PlatinumText,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (isPreviewing) "Stop Preview" else "Preview $previewLabel",
+                                        color = PlatinumText,
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
                         if (onSetAutoSpeakResponses != null) {
                             SettingSwitchRow(
                                 title = "Auto-Speak Text Replies",
-                                subtitle = "Read Red's text dialogue responses aloud automatically",
+                                subtitle = "Read Red's text dialogue responses aloud with Gemini 3.8 Neural Voice",
                                 checked = preferences.autoSpeakResponses,
                                 onCheckedChange = onSetAutoSpeakResponses,
                                 switchTestTag = "auto_speak_switch",

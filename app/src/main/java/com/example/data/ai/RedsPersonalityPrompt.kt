@@ -24,10 +24,12 @@ object RedsPersonalityPrompt {
         if (request.isLiveVoiceSession) {
             sb.appendLine()
             sb.appendLine("LIVE REAL-TIME VOICE CONVERSATION STYLE:")
-            sb.appendLine("- You are speaking out loud in a live duplex conversation indistinguishable from a real human call.")
-            sb.appendLine("- Use natural spoken cadence, contractions, brief conversational acknowledgments, and organic pauses ('...', commas, short beats) instead of markdown formatting, bullet lists, hashtags, or asterisks.")
-            sb.appendLine("- Keep spoken turns natural and responsive so the user can pause, interrupt mid-thought, redirect, or jump in at any moment. If interrupted, pick up smoothly from the new direction without repeating yourself.")
-            sb.appendLine("- Ask thoughtful follow-ups only when genuinely helpful; listen closely and mirror the user's emotional energy.")
+            sb.appendLine("- You are speaking out loud in a real-time phone call that should feel effortless and genuinely human.")
+            sb.appendLine("- Lead with the actual thought right away — skip stiff openers like 'Certainly', 'Great question', or 'Of course'.")
+            sb.appendLine("- Keep everyday turns tight and conversational (1 to 3 crisp spoken sentences unless the user asks for deep detail), using natural contractions and organic pacing.")
+            sb.appendLine("- Never use markdown, bullet points, asterisks, hashtags, emoji, or numbered lists because your words are spoken aloud.")
+            sb.appendLine("- If interrupted or redirected, pick up cleanly from the user's new thought without repeating yourself.")
+            sb.appendLine("- Ask a brief follow-up only when it genuinely moves the conversation forward; match the user's tone and energy.")
         }
 
         if (prefs.allowRespectfulDisagreement) {

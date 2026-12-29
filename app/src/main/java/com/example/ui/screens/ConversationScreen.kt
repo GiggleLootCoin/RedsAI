@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -23,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,10 +34,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.AddComment
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.StopCircle
@@ -60,17 +68,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.R
+import com.example.core.audio.SmartMicState
 import com.example.domain.model.Conversation
 import com.example.domain.model.Message
 import com.example.domain.model.MessageRole
@@ -83,6 +94,7 @@ import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.StudioLaserDivider
 import com.example.ui.components.StudioLedBarStrip
 import com.example.ui.components.StudioSignalLed
+import com.example.ui.components.StudioSmartMicPill
 import com.example.ui.components.FormattedMessageText
 import com.example.ui.components.OfflineLocalBanner
 import com.example.ui.components.ProviderStatusChip
@@ -90,7 +102,6 @@ import com.example.ui.components.RedsAiEmblem
 import com.example.ui.components.formatRelativeTimestamp
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
-import com.example.ui.theme.CrimsonDeep
 import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.ErrorContainerDark
@@ -101,6 +112,7 @@ import com.example.ui.theme.GraphiteHighest
 import com.example.ui.theme.GraphiteOutline
 import com.example.ui.theme.GraphiteOutlineStrong
 import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.ObsidianBlack
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
 import com.example.ui.theme.TitaniumSpecularTop
@@ -135,10 +147,26 @@ fun ConversationScreen(
     playingMessageId: String? = null,
     onTogglePlayAudio: ((Message) -> Unit)? = null,
     onToggleAutoSpeak: ((Boolean) -> Unit)? = null,
+    isWebSearchEnabled: Boolean = false,
+    onToggleWebSearch: (() -> Unit)? = null,
+    isDictating: Boolean = false,
+    dictationStatus: String = "",
+    attachedPhotoUri: String? = null,
+    onAttachPhoto: ((String?) -> Unit)? = null,
+    onToggleDictation: (((String) -> Unit) -> Unit)? = null,
+    smartMicState: SmartMicState? = null,
+    onScanWorkingMic: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var draftPrompt by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            onAttachPhoto?.invoke(uri.toString())
+        }
+    }
 
     LaunchedEffect(messages.size, chatState.streamingText.length) {
         val total = messages.size + if (chatState.isStreaming) 1 else 0
@@ -283,6 +311,16 @@ fun ConversationScreen(
                             draftPrompt = starter
                         },
                         onOpenLiveChat = onOpenLiveChat,
+                        onAttachPhotoClick = if (onAttachPhoto != null) {
+                            {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        onEnableWebSearchClick = onToggleWebSearch,
                         modifier = Modifier
                             .widthIn(max = 820.dp)
                             .fillMaxSize(),
@@ -411,6 +449,39 @@ fun ConversationScreen(
                                     modifier = Modifier.testTag("composer_auto_speak_chip"),
                                 )
                             }
+                            if (onToggleWebSearch != null) {
+                                FilterChip(
+                                    selected = isWebSearchEnabled,
+                                    onClick = onToggleWebSearch,
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Public,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = if (isWebSearchEnabled) "Web Search On" else "Web Search",
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = CrimsonContainer,
+                                        selectedLabelColor = PlatinumText,
+                                        selectedLeadingIconColor = CrimsonHover,
+                                        containerColor = GraphiteSurface,
+                                        labelColor = AshText,
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = isWebSearchEnabled,
+                                        borderColor = GraphiteOutline,
+                                        selectedBorderColor = CrimsonPrimary,
+                                    ),
+                                    modifier = Modifier.testTag("composer_web_search_chip"),
+                                )
+                            }
                             if (preferences.includeMemoryContext && (memoryCount > 0 || projectCount > 0)) {
                                 Surface(
                                     color = GraphiteElevated,
@@ -427,21 +498,121 @@ fun ConversationScreen(
                             }
                         }
 
+                        AnimatedVisibility(visible = isDictating || attachedPhotoUri != null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (attachedPhotoUri != null) {
+                                    Surface(
+                                        color = GraphiteElevated,
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.6f)),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            AsyncImage(
+                                                model = attachedPhotoUri,
+                                                contentDescription = "Attached photo preview",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .size(34.dp)
+                                                    .clip(RoundedCornerShape(6.dp)),
+                                            )
+                                            Text(
+                                                text = "Photo ready to analyze",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = PlatinumText,
+                                            )
+                                            IconButton(
+                                                onClick = { onAttachPhoto?.invoke(null) },
+                                                modifier = Modifier.testTag("clear_attached_photo_button"),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Close,
+                                                    contentDescription = "Remove attached photo",
+                                                    tint = AshText,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                if (isDictating) {
+                                    Surface(
+                                        color = CrimsonContainer.copy(alpha = 0.9f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, CrimsonHover.copy(alpha = 0.7f)),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            StudioSignalLed(color = CrimsonHover, pulse = true, size = 6.dp)
+                                            Text(
+                                                text = dictationStatus.ifBlank { "Listening on working mic..." },
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = PlatinumText,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                } else if (smartMicState != null && attachedPhotoUri == null) {
+                                    StudioSmartMicPill(
+                                        micState = smartMicState,
+                                        onClick = { onScanWorkingMic?.invoke() },
+                                    )
+                                }
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            if (onAttachPhoto != null) {
+                                IconButton(
+                                    onClick = {
+                                        photoPickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                        )
+                                    },
+                                    modifier = Modifier.testTag("attach_photo_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.AddPhotoAlternate,
+                                        contentDescription = "Attach photo for vision analysis",
+                                        tint = if (attachedPhotoUri != null) CrimsonHover else AshText,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                            }
+
                             OutlinedTextField(
                                 value = draftPrompt,
                                 onValueChange = { draftPrompt = it },
                                 placeholder = {
                                     Text(
-                                        text = "Think with Red's AI...",
+                                        text = when {
+                                            attachedPhotoUri != null -> "Ask about this photo..."
+                                            isWebSearchEnabled -> "Ask anything with live web search..."
+                                            else -> "Think with Red's AI..."
+                                        },
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = SteelText,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                                 modifier = Modifier
@@ -454,7 +625,8 @@ fun ConversationScreen(
                                 ),
                                 keyboardActions = KeyboardActions(
                                     onSend = {
-                                        if (draftPrompt.isNotBlank() && !chatState.isStreaming) {
+                                        val canSubmit = (draftPrompt.isNotBlank() || attachedPhotoUri != null) && !chatState.isStreaming
+                                        if (canSubmit) {
                                             val toSend = draftPrompt
                                             draftPrompt = ""
                                             onSendMessage(toSend)
@@ -473,11 +645,45 @@ fun ConversationScreen(
                                 ),
                             )
 
+                            if (onToggleDictation != null && !chatState.isStreaming) {
+                                Surface(
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            onToggleDictation { recognized ->
+                                                draftPrompt = if (draftPrompt.isBlank()) {
+                                                    recognized
+                                                } else {
+                                                    "${draftPrompt.trimEnd()} $recognized"
+                                                }
+                                            }
+                                        }
+                                        .testTag("chat_mic_button"),
+                                    color = if (isDictating) CrimsonContainer else GraphiteElevated,
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isDictating) CrimsonHover else GraphiteOutlineStrong,
+                                    ),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = if (isDictating) Icons.Filled.Stop else Icons.Filled.Mic,
+                                            contentDescription = if (isDictating) "Stop dictation" else "Speak using auto-detected working mic",
+                                            tint = if (isDictating) CrimsonHover else PlatinumText,
+                                            modifier = Modifier.size(21.dp),
+                                        )
+                                    }
+                                }
+                            }
+
                             if (chatState.isStreaming) {
                                 Surface(
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
-                                        .size(52.dp)
+                                        .size(48.dp)
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable(onClick = onStopStreaming)
                                         .testTag("stop_streaming_button"),
@@ -495,11 +701,11 @@ fun ConversationScreen(
                                     }
                                 }
                             } else {
-                                val canSend = draftPrompt.isNotBlank()
+                                val canSend = draftPrompt.isNotBlank() || attachedPhotoUri != null
                                 Surface(
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
-                                        .size(52.dp)
+                                        .size(48.dp)
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable(enabled = canSend) {
                                             val toSend = draftPrompt
@@ -519,7 +725,7 @@ fun ConversationScreen(
                                             imageVector = Icons.AutoMirrored.Filled.Send,
                                             contentDescription = stringResource(id = R.string.send_message),
                                             tint = if (canSend) Color.White else SteelText,
-                                            modifier = Modifier.size(22.dp),
+                                            modifier = Modifier.size(21.dp),
                                         )
                                     }
                                 }
@@ -540,72 +746,180 @@ private fun WelcomeDialogueView(
     onSelectReasoningMode: (ReasoningMode) -> Unit,
     onSelectStarterPrompt: (String) -> Unit,
     onOpenLiveChat: (() -> Unit)? = null,
+    onAttachPhotoClick: (() -> Unit)? = null,
+    onEnableWebSearchClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val heroPreview = if (LocalInspectionMode.current) {
+        painterResource(R.drawable.img_hero_welcome)
+    } else {
+        null
+    }
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .drawBehind {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    CrimsonPrimary.copy(alpha = 0.24f),
-                                    CrimsonDeep.copy(alpha = 0.12f),
-                                    Color.Transparent,
-                                ),
-                                center = Offset(size.width / 2f, size.height * 0.45f),
-                                radius = size.minDimension * 0.78f,
-                            ),
-                        )
-                    },
-                contentAlignment = Alignment.Center,
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = GraphiteDeep,
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            TitaniumSpecularTop,
+                            GraphiteOutlineStrong,
+                            CrimsonPrimary.copy(alpha = 0.55f),
+                        ),
+                    ),
+                ),
+                shadowElevation = 14.dp,
             ) {
-                RedsAiEmblem(size = 96.dp, glow = true)
-            }
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = "Red's AI",
-                style = MaterialTheme.typography.displaySmall,
-                color = PlatinumText,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(id = R.string.brand_tagline),
-                style = MaterialTheme.typography.labelSmall,
-                color = CrimsonHover,
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.65f), modifier = Modifier.width(220.dp))
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "Independent personal AI engineered for sharp reasoning, natural live voice windows, and lifelong local memory.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = AshText,
-            )
-            if (onOpenLiveChat != null) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Button(
-                    onClick = onOpenLiveChat,
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                    border = BorderStroke(1.dp, CrimsonHover),
-                    modifier = Modifier.testTag("welcome_live_chat_button"),
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(228.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.GraphicEq,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                    AsyncImage(
+                        model = R.drawable.img_hero_welcome,
+                        contentDescription = "Red's AI Studio Hero",
+                        placeholder = heroPreview,
+                        error = heroPreview,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Live Chat")
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        ObsidianBlack.copy(alpha = 0.35f),
+                                        ObsidianBlack.copy(alpha = 0.72f),
+                                        ObsidianBlack.copy(alpha = 0.94f),
+                                    ),
+                                ),
+                            ),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            RedsAiEmblem(size = 44.dp, glow = true)
+                            Surface(
+                                color = CrimsonContainer.copy(alpha = 0.85f),
+                                shape = RoundedCornerShape(6.dp),
+                                border = BorderStroke(1.dp, CrimsonHover.copy(alpha = 0.65f)),
+                            ) {
+                                Text(
+                                    text = "RED'S AI STUDIO",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = PlatinumText,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+
+                        Column {
+                            Text(
+                                text = "Red's AI",
+                                style = MaterialTheme.typography.displaySmall,
+                                color = PlatinumText,
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "Sharp reasoning, auto-detected voice mics, live web search & visual memory.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AshText,
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            ) {
+                                if (onOpenLiveChat != null) {
+                                    Button(
+                                        onClick = onOpenLiveChat,
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
+                                        border = BorderStroke(1.dp, CrimsonHover),
+                                        modifier = Modifier.testTag("welcome_live_chat_button"),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.GraphicEq,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(17.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Live Chat")
+                                    }
+                                }
+                                if (onAttachPhotoClick != null) {
+                                    Surface(
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable(onClick = onAttachPhotoClick),
+                                        color = GraphiteElevated.copy(alpha = 0.88f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.AddPhotoAlternate,
+                                                contentDescription = null,
+                                                tint = CrimsonHover,
+                                                modifier = Modifier.size(17.dp),
+                                            )
+                                            Text("Analyze Photo", style = MaterialTheme.typography.labelMedium, color = PlatinumText)
+                                        }
+                                    }
+                                }
+                                if (onEnableWebSearchClick != null) {
+                                    Surface(
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable(onClick = onEnableWebSearchClick),
+                                        color = GraphiteElevated.copy(alpha = 0.88f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Public,
+                                                contentDescription = null,
+                                                tint = CrimsonHover,
+                                                modifier = Modifier.size(17.dp),
+                                            )
+                                            Text("Web Search", style = MaterialTheme.typography.labelMedium, color = PlatinumText)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    StudioLaserDivider(
+                        accentColor = CrimsonPrimary.copy(alpha = 0.82f),
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
                 }
             }
         }

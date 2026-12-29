@@ -78,6 +78,12 @@ class LiveChatViewModel(
         engine.updatePersona(persona)
     }
 
+    fun selectCustomVoiceId(voiceId: String) {
+        val cleaned = voiceId.trim()
+        viewModelScope.launch { preferencesRepository.setCustomVoiceId(cleaned) }
+        engine.updateCustomVoiceId(cleaned)
+    }
+
     fun endSession(): String? {
         val activeConvId = liveState.value.conversationId
         engine.endSession()

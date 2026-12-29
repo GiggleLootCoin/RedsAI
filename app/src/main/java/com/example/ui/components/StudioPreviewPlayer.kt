@@ -230,7 +230,7 @@ fun StudioPreviewPlayer(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
-                    text = String.format("%.1fs", totalDurationMs / 1000f),
+                    text = String.format(java.util.Locale.US, "%.1fs", totalDurationMs / 1000f),
                     style = MaterialTheme.typography.labelSmall,
                     color = AshText,
                 )

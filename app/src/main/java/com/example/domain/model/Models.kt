@@ -46,9 +46,9 @@ enum class ProviderCapability(val label: String) {
     AUTHENTICATION("Identity & Auth"),
     LIVE_AUDIO("Live Voice Chat"),
     SPEECH_SYNTHESIS("Natural Speech Synthesis"),
-    VISION("Visual Understanding (Phase 2)"),
-    INTERNET_RESEARCH("Internet Research (Phase 2)"),
-    IMAGE_GENERATION("Image Generation (Phase 2)"),
+    VISION("Photo & Vision Analysis"),
+    INTERNET_RESEARCH("Live Web Search"),
+    IMAGE_GENERATION("AI Image Studio"),
     GIF_GENERATION("GIF Generator (Unrestricted)"),
     VIDEO_GENERATION("MP4 Video Generator (Unrestricted)"),
 }
@@ -58,7 +58,7 @@ enum class ProviderHealth(val label: String) {
     DEGRADED("Fallback Active"),
     OFFLINE("Offline"),
     ERROR("Attention Needed"),
-    PLANNED("Prepared (Phase 2)"),
+    PLANNED("Standby"),
 }
 
 data class Conversation(
@@ -119,13 +119,101 @@ enum class LiveVoicePersona(
     val voiceId: String,
     val label: String,
     val description: String,
+    val styleDirective: String,
     val ttsPitch: Float,
     val ttsRate: Float,
+    val preferFemale: Boolean,
 ) {
-    AOEDE("Aoede", "Aoede · Warm", "Natural, expressive, warm companion voice", 1.02f, 1.00f),
-    PUCK("Puck", "Puck · Lively", "Energetic, quick-witted, conversational cadence", 1.06f, 1.05f),
-    KORE("Kore", "Kore · Calm", "Grounded, steady, deeply attentive cadence", 0.96f, 0.96f),
-    CHARON("Charon", "Charon · Deep", "Rich, calm baritone studio voice", 0.88f, 0.95f),
+    AOEDE(
+        voiceId = "Aoede",
+        label = "Aoede · Warm",
+        description = "Warm, breezy, effortlessly natural companion voice",
+        styleDirective = "warm, natural, expressive conversational companion with relaxed human phrasing",
+        ttsPitch = 1.02f,
+        ttsRate = 0.99f,
+        preferFemale = true,
+    ),
+    SULAFAT(
+        voiceId = "Sulafat",
+        label = "Sulafat · Silky",
+        description = "Rich, comforting, lifelike storyteller voice",
+        styleDirective = "warm, empathetic, silky-smooth natural human tone with gentle cadence",
+        ttsPitch = 0.99f,
+        ttsRate = 0.96f,
+        preferFemale = true,
+    ),
+    VINDEMIATRIX(
+        voiceId = "Vindemiatrix",
+        label = "Vindemiatrix · Gentle",
+        description = "Soft, calm, deeply human reassuring tone",
+        styleDirective = "gentle, calm, reassuring conversational tone spoken softly and clearly",
+        ttsPitch = 1.00f,
+        ttsRate = 0.95f,
+        preferFemale = true,
+    ),
+    DESPINA(
+        voiceId = "Despina",
+        label = "Despina · Smooth",
+        description = "Polished, velvety studio-host voice",
+        styleDirective = "smooth, articulate, relaxed studio-host delivery with natural pauses",
+        ttsPitch = 0.98f,
+        ttsRate = 0.98f,
+        preferFemale = true,
+    ),
+    KORE(
+        voiceId = "Kore",
+        label = "Kore · Calm",
+        description = "Grounded, steady, deeply attentive cadence",
+        styleDirective = "calm, grounded, composed and thoughtful natural speaking voice",
+        ttsPitch = 0.96f,
+        ttsRate = 0.96f,
+        preferFemale = true,
+    ),
+    ZEPHYR(
+        voiceId = "Zephyr",
+        label = "Zephyr · Bright",
+        description = "Crisp, sunlit, engaging conversational energy",
+        styleDirective = "bright, friendly, articulate and genuinely warm conversational voice",
+        ttsPitch = 1.04f,
+        ttsRate = 1.01f,
+        preferFemale = true,
+    ),
+    ACHIRD(
+        voiceId = "Achird",
+        label = "Achird · Friendly",
+        description = "Approachable, relaxed everyday male voice",
+        styleDirective = "friendly, relaxed, warm everyday conversational male voice",
+        ttsPitch = 0.92f,
+        ttsRate = 0.99f,
+        preferFemale = false,
+    ),
+    ALGIEBA(
+        voiceId = "Algieba",
+        label = "Algieba · Velvet",
+        description = "Smooth, effortless late-night studio male voice",
+        styleDirective = "smooth, composed, warm baritone studio delivery with natural breath",
+        ttsPitch = 0.89f,
+        ttsRate = 0.96f,
+        preferFemale = false,
+    ),
+    PUCK(
+        voiceId = "Puck",
+        label = "Puck · Lively",
+        description = "Energetic, quick-witted, conversational cadence",
+        styleDirective = "upbeat, lively, warm and witty conversational cadence",
+        ttsPitch = 1.01f,
+        ttsRate = 1.02f,
+        preferFemale = false,
+    ),
+    CHARON(
+        voiceId = "Charon",
+        label = "Charon · Deep",
+        description = "Rich, calm baritone studio voice",
+        styleDirective = "deep, calm, warm resonant baritone with clear unhurried pacing",
+        ttsPitch = 0.86f,
+        ttsRate = 0.95f,
+        preferFemale = false,
+    ),
 }
 
 data class RecalledPastExchange(
@@ -151,8 +239,12 @@ data class UserPreferences(
     val soundEffectsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val liveVoicePersona: LiveVoicePersona = LiveVoicePersona.AOEDE,
+    val customVoiceId: String = "",
     val autoSpeakResponses: Boolean = false,
-)
+) {
+    val effectiveVoiceId: String
+        get() = customVoiceId.trim().ifBlank { liveVoicePersona.voiceId }
+}
 
 data class ProviderStatus(
     val capability: ProviderCapability,

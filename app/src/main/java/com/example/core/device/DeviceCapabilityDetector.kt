@@ -17,12 +17,6 @@ class DeviceCapabilityDetector(
 ) {
     fun detectAll(): List<DeviceCapability> {
         val pm = context.packageManager
-        val hasCamera = pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
-        val cameraPerm = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.CAMERA,
-        ) == PackageManager.PERMISSION_GRANTED
-
         val hasMic = pm.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
         val micPerm = ContextCompat.checkSelfPermission(
             context,
@@ -66,25 +60,21 @@ class DeviceCapabilityDetector(
             ),
             DeviceCapability(
                 id = "microphone",
-                name = "Microphone (Live Voice Chat)",
+                name = "Smart Multi-Mic Auto-Detection",
                 hardwareAvailable = hasMic,
                 permissionOrReady = hasMic && micPerm,
                 detail = when {
                     !hasMic -> "No hardware mic · Adaptive text/TTS voice mode active"
-                    micPerm -> "Hardware present · Live Voice Chat ready"
-                    else -> "Hardware present · Tap Live Chat to enable hands-free voice"
+                    micPerm -> "Auto-scans all device mics & routes to a working mic"
+                    else -> "Permission needed to auto-detect & switch to a working mic"
                 },
             ),
             DeviceCapability(
                 id = "camera",
-                name = "Camera (Phase 2 Vision)",
-                hardwareAvailable = hasCamera,
-                permissionOrReady = hasCamera && cameraPerm,
-                detail = when {
-                    !hasCamera -> "No camera hardware detected"
-                    cameraPerm -> "Hardware present · Permission granted"
-                    else -> "Hardware present · Permission deferred until Phase 2"
-                },
+                name = "Photo & Vision Analysis",
+                hardwareAvailable = true,
+                permissionOrReady = true,
+                detail = "Ready via zero-permission Photo Picker (Chat & Memory Vault)",
             ),
             DeviceCapability(
                 id = "notifications",

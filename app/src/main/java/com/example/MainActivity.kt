@@ -43,6 +43,9 @@ class MainActivity : ComponentActivity() {
                         authAdapter = container.authAdapter,
                         cloudSyncAdapter = container.cloudSyncAdapter,
                         voiceIo = container.voiceIoBridge,
+                        smartMicrophoneManager = container.smartMicrophoneManager,
+                        visionAnalyzer = container.visionAnalyzer,
+                        webResearchEngine = container.webResearchEngine,
                     ),
                 )
                 val studioViewModel: StudioViewModel = viewModel(
@@ -50,6 +53,7 @@ class MainActivity : ComponentActivity() {
                         localRepository = container.localMemoryRepository,
                         aiRouter = container.aiProviderRouter,
                         connectivityMonitor = container.connectivityMonitor,
+                        imageGeneratorEngine = container.imageGeneratorEngine,
                     ),
                 )
                 val liveChatViewModel: LiveChatViewModel = viewModel(

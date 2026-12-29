@@ -9,6 +9,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -99,6 +100,8 @@ class FirebaseGoogleAuthAdapter(
             } else {
                 false
             }
+        } catch (_: NoCredentialException) {
+            false
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -134,6 +137,9 @@ class FirebaseGoogleAuthAdapter(
             } else {
                 AuthResult.Error("Unexpected credential type returned.")
             }
+        } catch (e: NoCredentialException) {
+            Log.w("Auth", "No Google credentials available on device: ${e.message}")
+            AuthResult.Error("No Google account found on this device. Add one in Settings and try again.")
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             AuthResult.Cancelled

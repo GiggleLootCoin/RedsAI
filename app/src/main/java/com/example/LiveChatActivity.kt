@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,11 +75,18 @@ class LiveChatActivity : ComponentActivity() {
                     .collectAsStateWithLifecycle(initialValue = UserPreferences())
                 val liveUiState by liveChatViewModel.liveState.collectAsStateWithLifecycle()
                 val playingEntryId by liveChatViewModel.playingEntryId.collectAsStateWithLifecycle()
+                val smartMicState by container.smartMicrophoneManager.state.collectAsStateWithLifecycle()
+                val micScope = rememberCoroutineScope()
 
                 val micPermissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestPermission(),
                 ) { granted ->
                     liveChatViewModel.onMicPermissionUpdated(granted)
+                    if (granted) {
+                        micScope.launch {
+                            container.smartMicrophoneManager.scanAndSelectBestMic()
+                        }
+                    }
                 }
 
                 LaunchedEffect(Unit) {
@@ -88,6 +96,8 @@ class LiveChatActivity : ComponentActivity() {
                     ) == PackageManager.PERMISSION_GRANTED
                     if (!hasMic) {
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    } else if (container.smartMicrophoneManager.state.value.lastScanTimestamp == 0L) {
+                        launch { container.smartMicrophoneManager.scanAndSelectBestMic() }
                     }
                     val currentPrefs = runCatching {
                         container.userPreferencesRepository.preferencesFlow.first()
@@ -146,6 +156,12 @@ class LiveChatActivity : ComponentActivity() {
                             onClose = ::closeWindow,
                             playingEntryId = playingEntryId,
                             onTogglePlayEntry = liveChatViewModel::toggleEntryPlayback,
+                            smartMicState = smartMicState,
+                            onScanWorkingMic = {
+                                micScope.launch {
+                                    container.smartMicrophoneManager.scanAndSelectBestMic()
+                                }
+                            },
                         )
                     }
                 }

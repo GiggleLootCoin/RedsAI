@@ -1,6 +1,7 @@
 package com.example.ui.viewmodel
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -8,6 +9,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.core.audio.RedsSoundEngine
 import com.example.core.network.ConnectivityMonitor
+import com.example.data.ai.GeminiImageGeneratorEngine
+import com.example.data.ai.GeneratedImageResult
 import com.example.data.local.LocalMemoryRepository
 import com.example.data.media.DeviceMediaExporter
 import com.example.domain.ai.AiProviderRouter
@@ -87,16 +90,59 @@ private fun defaultStarterScenes(): List<StoryboardScene> = listOf(
     ),
 )
 
+sealed interface AiImageGenUiState {
+    data object Idle : AiImageGenUiState
+    data object Loading : AiImageGenUiState
+    data class Success(val bitmap: Bitmap, val prompt: String) : AiImageGenUiState
+    data class Error(val message: String) : AiImageGenUiState
+}
+
 class StudioViewModel(
     private val localRepository: LocalMemoryRepository,
     private val aiRouter: AiProviderRouter,
     private val connectivityMonitor: ConnectivityMonitor,
+    private val imageGeneratorEngine: GeminiImageGeneratorEngine? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(StudioUiState())
     val uiState: StateFlow<StudioUiState> = _uiState.asStateFlow()
 
+    private val _aiImageState = MutableStateFlow<AiImageGenUiState>(AiImageGenUiState.Idle)
+    val aiImageState: StateFlow<AiImageGenUiState> = _aiImageState.asStateFlow()
+
     val isOnline: StateFlow<Boolean> = connectivityMonitor.isOnline
+
+    fun generateAiImage(prompt: String) {
+        val engine = imageGeneratorEngine ?: run {
+            _aiImageState.value = AiImageGenUiState.Error("AI Image Studio is not configured.")
+            return
+        }
+        if (!connectivityMonitor.isOnline.value) {
+            _aiImageState.value = AiImageGenUiState.Error("AI image generation requires an internet connection.")
+            return
+        }
+        if (prompt.isBlank()) {
+            _aiImageState.value = AiImageGenUiState.Error("Describe the image you want to create.")
+            return
+        }
+        viewModelScope.launch {
+            _aiImageState.value = AiImageGenUiState.Loading
+            when (val res = engine.generate(prompt)) {
+                is GeneratedImageResult.Success -> {
+                    RedsSoundEngine.playComplete()
+                    _aiImageState.value = AiImageGenUiState.Success(res.bitmap, prompt.trim())
+                }
+                is GeneratedImageResult.Error -> {
+                    RedsSoundEngine.playError()
+                    _aiImageState.value = AiImageGenUiState.Error(res.message)
+                }
+            }
+        }
+    }
+
+    fun clearAiImage() {
+        _aiImageState.value = AiImageGenUiState.Idle
+    }
 
     val galleryRecords: StateFlow<List<GeneratedMediaRecord>> = localRepository.observeGeneratedMedia()
         .stateIn(
@@ -412,6 +458,7 @@ class StudioViewModel(
             localRepository: LocalMemoryRepository,
             aiRouter: AiProviderRouter,
             connectivityMonitor: ConnectivityMonitor,
+            imageGeneratorEngine: GeminiImageGeneratorEngine? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -419,6 +466,7 @@ class StudioViewModel(
                     localRepository = localRepository,
                     aiRouter = aiRouter,
                     connectivityMonitor = connectivityMonitor,
+                    imageGeneratorEngine = imageGeneratorEngine,
                 ) as T
             }
         }
