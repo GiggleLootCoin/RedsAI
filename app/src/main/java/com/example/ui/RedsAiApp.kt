@@ -107,6 +107,9 @@ import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
 import com.example.ui.theme.GraphiteSurface
 import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.ObsidianCardSubtle
+import com.example.ui.theme.ObsidianChromeStrong
+import com.example.ui.theme.ObsidianRail
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
 import com.example.ui.viewmodel.LiveChatViewModel
@@ -307,9 +310,9 @@ fun RedsAiApp(
             bottomBar = {
                 if (isCompact) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.55f))
+                        StudioLaserDivider()
                         NavigationBar(
-                            containerColor = GraphiteDeep,
+                            containerColor = ObsidianChromeStrong,
                             tonalElevation = 0.dp,
                         ) {
                             NavDestination.entries.forEach { dest ->
@@ -327,11 +330,12 @@ fun RedsAiApp(
                                         Text(
                                             text = stringResource(id = dest.labelRes),
                                             style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
                                         )
                                     },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = PlatinumText,
-                                        selectedTextColor = CrimsonHover,
+                                        selectedIconColor = CrimsonHover,
+                                        selectedTextColor = PlatinumText,
                                         indicatorColor = CrimsonContainer,
                                         unselectedIconColor = SteelText,
                                         unselectedTextColor = SteelText,
@@ -351,14 +355,14 @@ fun RedsAiApp(
             ) {
                 if (!isCompact) {
                     NavigationRail(
-                        containerColor = GraphiteDeep,
+                        containerColor = ObsidianRail,
                         header = {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(vertical = 12.dp),
+                                modifier = Modifier.padding(vertical = 14.dp),
                             ) {
-                                RedsAiEmblem(size = 40.dp, glow = true)
-                                Spacer(modifier = Modifier.height(12.dp))
+                                RedsAiEmblem(size = 42.dp, glow = true)
+                                Spacer(modifier = Modifier.height(14.dp))
                                 FloatingActionButton(
                                     onClick = {
                                         viewModel.startNewConversation()
@@ -366,6 +370,7 @@ fun RedsAiApp(
                                     },
                                     containerColor = CrimsonPrimary,
                                     contentColor = Color.White,
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                                     modifier = Modifier.testTag("rail_new_dialogue_fab"),
                                 ) {
                                     Icon(Icons.Outlined.Add, contentDescription = "New Dialogue")
@@ -391,8 +396,8 @@ fun RedsAiApp(
                                     )
                                 },
                                 colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = PlatinumText,
-                                    selectedTextColor = CrimsonHover,
+                                    selectedIconColor = CrimsonHover,
+                                    selectedTextColor = PlatinumText,
                                     indicatorColor = CrimsonContainer,
                                     unselectedIconColor = SteelText,
                                     unselectedTextColor = SteelText,
@@ -403,55 +408,48 @@ fun RedsAiApp(
                     }
                 }
 
-                // Expanded tablet / desktop canonical studio rack sidebar when viewing Dialogue
+                // Expanded tablet / desktop sidebar when viewing Dialogue
                 if (isExpanded && currentRoute == RedsRoutes.ROUTE_DIALOGUE) {
                     Surface(
                         modifier = Modifier
-                            .width(284.dp)
+                            .width(288.dp)
                             .fillMaxHeight(),
-                        color = GraphiteDeep,
-                        border = BorderStroke(1.dp, GraphiteOutline),
+                        color = ObsidianRail,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    text = "RECENT DIALOGUES",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AshText,
-                                )
-                                StudioLedBarStrip(activeSegments = 3, totalSegments = 4)
-                            }
-                            StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.4f))
-                            Spacer(modifier = Modifier.height(8.dp))
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = "Recent Dialogues",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = PlatinumText,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                            )
+                            StudioLaserDivider()
+                            Spacer(modifier = Modifier.height(10.dp))
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(conversations.take(20), key = { it.id }) { conv ->
                                     val isActive = conv.id == chatState.activeConversationId
                                     Surface(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(MaterialTheme.shapes.medium)
+                                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
                                             .clickable { viewModel.selectConversation(conv.id) },
-                                        color = if (isActive) GraphiteElevated else GraphiteSurface,
-                                        shape = MaterialTheme.shapes.medium,
+                                        color = if (isActive) CrimsonContainer.copy(alpha = 0.65f) else ObsidianCardSubtle,
+                                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                                         border = BorderStroke(
                                             1.dp,
-                                            if (isActive) CrimsonPrimary else GraphiteOutline,
+                                            if (isActive) CrimsonPrimary.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.06f),
                                         ),
                                     ) {
-                                        Column(modifier = Modifier.padding(10.dp)) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
                                             Text(
                                                 text = conv.title,
-                                                style = MaterialTheme.typography.bodyMedium,
+                                                style = MaterialTheme.typography.titleSmall,
                                                 color = PlatinumText,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
+                                            Spacer(modifier = Modifier.height(2.dp))
                                             Text(
                                                 text = conv.preview,
                                                 style = MaterialTheme.typography.bodySmall,
@@ -751,30 +749,25 @@ fun RedsAiApp(
                                 .padding(24.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Surface(
-                                color = GraphiteSurface,
-                                shape = MaterialTheme.shapes.large,
-                                border = BorderStroke(1.dp, GraphiteOutline),
+                            com.example.ui.components.LuxuryGlassCard(
+                                elevated = true,
+                                highlighted = true,
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(24.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     RedsAiEmblem(size = 56.dp, glow = true)
-                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Spacer(modifier = Modifier.height(14.dp))
                                     Text(
                                         text = "Live Voice session is not attached.",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = PlatinumText,
                                     )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Button(
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    com.example.ui.components.LuxuryPrimaryButton(
                                         onClick = ::closeLiveChatWindow,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = CrimsonPrimary,
-                                        ),
                                     ) {
-                                        Text("Return to Dialogue")
+                                        Text("Return to Dialogue", color = PlatinumText)
                                     }
                                 }
                             }

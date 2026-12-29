@@ -1,8 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,14 +25,10 @@ import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,26 +38,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.model.Conversation
 import com.example.domain.model.SyncItemStatus
+import com.example.ui.components.LuxuryBadge
+import com.example.ui.components.LuxuryDialogShape
+import com.example.ui.components.LuxuryGlassCard
+import com.example.ui.components.LuxuryInputShape
+import com.example.ui.components.LuxuryPrimaryButton
 import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.StudioHeroArtworkBanner
 import com.example.ui.components.formatRelativeTimestamp
+import com.example.ui.components.luxuryTextFieldColors
 import com.example.ui.theme.AshText
-import com.example.ui.theme.CrimsonContainer
-import com.example.ui.theme.CrimsonPrimary
+import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.ErrorCrimson
-import com.example.ui.theme.GraphiteElevated
-import com.example.ui.theme.GraphiteOutline
-import com.example.ui.theme.GraphiteOutlineStrong
-import com.example.ui.theme.GraphiteSurface
-import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.ObsidianDialog
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
 
@@ -93,121 +87,107 @@ fun HistoryScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 820.dp)
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            StudioHeroArtworkBanner(
-                artworkRes = R.drawable.img_hero_welcome,
-                title = "Dialogue History",
-                subtitle = "${conversations.size} local conversations · Searchable offline",
-                badgeLabel = "ARCHIVE",
-                height = 118.dp,
-                trailing = {
-                    Button(
-                        onClick = onNewConversation,
-                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                        modifier = Modifier.testTag("history_new_dialogue_button"),
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 820.dp)
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            ) {
+                StudioHeroArtworkBanner(
+                    artworkRes = R.drawable.img_hero_welcome,
+                    title = "Dialogue History",
+                    subtitle = "${conversations.size} conversations · Available offline",
+                    badgeLabel = "Archive",
+                    height = 122.dp,
+                    trailing = {
+                        LuxuryPrimaryButton(
+                            onClick = onNewConversation,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier.testTag("history_new_dialogue_button"),
+                        ) {
+                            Icon(Icons.Outlined.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("New", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                        }
+                    },
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    placeholder = { Text("Search titles and messages…", color = SteelText) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = AshText) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onSearchQueryChange("") }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "Clear search", tint = AshText)
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = LuxuryInputShape,
+                    colors = luxuryTextFieldColors(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("history_search_input"),
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                if (conversations.isEmpty()) {
+                    LuxuryGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(28.dp),
                     ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("New")
-                    }
-                },
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchQueryChange,
-                placeholder = { Text("Search titles and message content...", color = SteelText) },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = AshText) },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchQueryChange("") }) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Clear search", tint = AshText)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Forum,
+                                contentDescription = null,
+                                tint = SteelText,
+                                modifier = Modifier.size(38.dp),
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = if (searchQuery.isBlank()) "No saved dialogues yet" else "No matching dialogues",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = PlatinumText,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (searchQuery.isBlank()) {
+                                    "Your conversations are automatically stored locally on this device."
+                                } else {
+                                    "Try a different keyword across titles or messages."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AshText,
+                            )
                         }
                     }
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.large,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = GraphiteElevated,
-                    unfocusedContainerColor = GraphiteSurface,
-                    focusedBorderColor = CrimsonPrimary,
-                    unfocusedBorderColor = GraphiteOutline,
-                    focusedTextColor = PlatinumText,
-                    unfocusedTextColor = PlatinumText,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("history_search_input"),
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (conversations.isEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = GraphiteSurface,
-                    shape = MaterialTheme.shapes.large,
-                    border = BorderStroke(1.dp, GraphiteOutline),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(28.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("history_list"),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Forum,
-                            contentDescription = null,
-                            tint = SteelText,
-                            modifier = Modifier.size(36.dp),
-                        )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = if (searchQuery.isBlank()) "No saved dialogues yet" else "No matching dialogues",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = PlatinumText,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (searchQuery.isBlank()) {
-                                "Your conversations are automatically stored locally on this device."
-                            } else {
-                                "Try a different keyword across titles or messages."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AshText,
-                        )
-                    }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("history_list"),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(conversations, key = { it.id }) { conv ->
-                        val isActive = conv.id == activeConversationId
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(MaterialTheme.shapes.large)
-                                .clickable { onSelectConversation(conv.id) }
-                                .testTag("history_item_${conv.id}"),
-                            color = if (isActive) GraphiteElevated else GraphiteSurface,
-                            shape = MaterialTheme.shapes.large,
-                            border = BorderStroke(
-                                1.dp,
-                                if (isActive) CrimsonPrimary else GraphiteOutline,
-                            ),
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
+                        items(conversations, key = { it.id }) { conv ->
+                            val isActive = conv.id == activeConversationId
+                            LuxuryGlassCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("history_item_${conv.id}"),
+                                elevated = isActive,
+                                highlighted = isActive,
+                                contentPadding = PaddingValues(16.dp),
+                                onClick = { onSelectConversation(conv.id) },
+                            ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +200,7 @@ fun HistoryScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
-                                        Spacer(modifier = Modifier.height(2.dp))
+                                        Spacer(modifier = Modifier.height(3.dp))
                                         Text(
                                             text = conv.preview,
                                             style = MaterialTheme.typography.bodySmall,
@@ -233,7 +213,7 @@ fun HistoryScreen(
                                         Icon(
                                             imageVector = if (conv.pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
                                             contentDescription = if (conv.pinned) "Unpin dialogue" else "Pin dialogue",
-                                            tint = if (conv.pinned) CrimsonPrimary else AshText,
+                                            tint = if (conv.pinned) CrimsonHover else AshText,
                                             modifier = Modifier.size(19.dp),
                                         )
                                     }
@@ -257,22 +237,19 @@ fun HistoryScreen(
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    val syncLabel = when (conv.syncStatus) {
-                                        SyncItemStatus.SYNCED -> "Synced"
-                                        SyncItemStatus.PENDING_SYNC -> "Pending Sync"
-                                        SyncItemStatus.SYNC_ERROR -> "Sync Error"
-                                        SyncItemStatus.LOCAL_ONLY -> "Local Only"
+                                    val (syncLabel, syncColor) = when (conv.syncStatus) {
+                                        SyncItemStatus.SYNCED -> "Synced" to EmeraldStatus
+                                        SyncItemStatus.PENDING_SYNC -> "Pending Sync" to AshText
+                                        SyncItemStatus.SYNC_ERROR -> "Sync Error" to ErrorCrimson
+                                        SyncItemStatus.LOCAL_ONLY -> "Local" to SteelText
                                     }
-                                    Text(
-                                        text = syncLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (conv.syncStatus == SyncItemStatus.SYNCED) EmeraldStatus else SteelText,
-                                    )
+                                    LuxuryBadge(text = syncLabel, accentColor = syncColor)
                                     Text(
                                         text = formatRelativeTimestamp(conv.updatedAt),
                                         style = MaterialTheme.typography.labelSmall,
@@ -286,29 +263,32 @@ fun HistoryScreen(
             }
         }
     }
-    }
 
     renameTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { renameTarget = null },
-            containerColor = GraphiteElevated,
-            title = { Text("Rename Dialogue", color = PlatinumText) },
+            containerColor = ObsidianDialog,
+            shape = LuxuryDialogShape,
+            title = { Text("Rename Dialogue", color = PlatinumText, style = MaterialTheme.typography.titleLarge) },
             text = {
                 OutlinedTextField(
                     value = renameText,
                     onValueChange = { renameText = it },
                     singleLine = true,
+                    shape = LuxuryInputShape,
+                    colors = luxuryTextFieldColors(),
                     label = { Text("Title") },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = {
-                Button(
+                LuxuryPrimaryButton(
                     onClick = {
                         onRenameConversation(target.id, renameText)
                         renameTarget = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                ) { Text("Save") }
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                ) { Text("Save", color = Color.White, style = MaterialTheme.typography.labelLarge) }
             },
             dismissButton = {
                 TextButton(onClick = { renameTarget = null }) { Text("Cancel", color = AshText) }
@@ -319,22 +299,24 @@ fun HistoryScreen(
     deleteTarget?.let { target ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            containerColor = GraphiteElevated,
-            title = { Text("Delete Dialogue?", color = PlatinumText) },
+            containerColor = ObsidianDialog,
+            shape = LuxuryDialogShape,
+            title = { Text("Delete Dialogue?", color = PlatinumText, style = MaterialTheme.typography.titleLarge) },
             text = {
                 Text(
                     "\"${target.title}\" and all its local messages will be permanently removed from this device.",
                     color = AshText,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             },
             confirmButton = {
-                Button(
+                LuxuryPrimaryButton(
                     onClick = {
                         onDeleteConversation(target.id)
                         deleteTarget = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                ) { Text("Delete") }
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                ) { Text("Delete", color = Color.White, style = MaterialTheme.typography.labelLarge) }
             },
             dismissButton = {
                 TextButton(onClick = { deleteTarget = null }) { Text("Cancel", color = AshText) }

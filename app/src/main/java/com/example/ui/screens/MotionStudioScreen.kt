@@ -6,8 +6,10 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,10 +87,20 @@ import com.example.domain.model.StudioAspectRatio
 import com.example.domain.model.StudioGenerationState
 import com.example.domain.model.StudioInputMode
 import com.example.domain.model.StudioQualityPreset
+import com.example.ui.components.LuxuryBadge
+import com.example.ui.components.LuxuryChipShape
+import com.example.ui.components.LuxuryDialogShape
+import com.example.ui.components.LuxuryGlassCard
+import com.example.ui.components.LuxuryInputShape
+import com.example.ui.components.LuxuryPrimaryButton
+import com.example.ui.components.LuxurySecondaryButton
 import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.StudioHeroArtworkBanner
 import com.example.ui.components.StudioPreviewPlayer
 import com.example.ui.components.formatRelativeTimestamp
+import com.example.ui.components.luxuryChipBorder
+import com.example.ui.components.luxuryChipColors
+import com.example.ui.components.luxuryTextFieldColors
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
 import com.example.ui.theme.CrimsonHover
@@ -96,12 +108,11 @@ import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.ErrorCrimson
 import com.example.ui.theme.GraphiteElevated
-import com.example.ui.theme.GraphiteOutline
-import com.example.ui.theme.GraphiteOutlineStrong
-import com.example.ui.theme.GraphiteSurface
-import com.example.ui.theme.GraphiteDeep
+import com.example.ui.theme.ObsidianCardSubtle
+import com.example.ui.theme.ObsidianDialog
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
+import com.example.ui.theme.TitaniumSpecularEdge
 import com.example.ui.viewmodel.AiImageGenUiState
 import com.example.ui.viewmodel.StudioUiState
 
@@ -349,17 +360,11 @@ private fun StudioControlsAndGalleryList(
     onGenerateAiImage: ((String) -> Unit)? = null,
     onClearAiImage: (() -> Unit)? = null,
 ) {
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = CrimsonPrimary,
-        unfocusedBorderColor = GraphiteOutline,
-        focusedTextColor = PlatinumText,
-        unfocusedTextColor = PlatinumText,
-        cursorColor = CrimsonPrimary,
-    )
+    val fieldColors = luxuryTextFieldColors()
 
     LazyColumn(
         modifier = modifier.testTag("studio_scroll_list"),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
         if (showTopPreview) {
@@ -367,9 +372,9 @@ private fun StudioControlsAndGalleryList(
                 StudioHeroArtworkBanner(
                     artworkRes = R.drawable.img_motion_studio,
                     title = "Motion & AI Studio",
-                    subtitle = "AI image generation plus unrestricted GIF & MP4 reels",
-                    badgeLabel = "STUDIO",
-                    height = 118.dp,
+                    subtitle = "Custom artwork & unrestricted GIF / MP4 reels",
+                    badgeLabel = "Studio",
+                    height = 122.dp,
                 )
             }
             item(key = "preview") {
@@ -391,68 +396,61 @@ private fun StudioControlsAndGalleryList(
 
         // Format + Source Mode Card
         item(key = "format_source") {
-            Surface(
-                color = GraphiteSurface,
-                shape = MaterialTheme.shapes.large,
-                border = BorderStroke(1.dp, GraphiteOutline),
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("OUTPUT FORMAT (UNRESTRICTED)", style = MaterialTheme.typography.labelSmall, color = SteelText)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MediaOutputFormat.entries.forEach { fmt ->
-                            FilterChip(
-                                selected = uiState.format == fmt,
-                                onClick = { onSetFormat(fmt) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = if (fmt == MediaOutputFormat.GIF) Icons.Filled.GifBox else Icons.Filled.MovieCreation,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                label = { Text(fmt.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                    selectedLeadingIconColor = CrimsonPrimary,
-                                ),
-                                modifier = Modifier.testTag("studio_format_${fmt.name.lowercase()}"),
-                            )
-                        }
+            LuxuryGlassCard(contentPadding = PaddingValues(18.dp)) {
+                Text("Output Format", style = MaterialTheme.typography.titleSmall, color = PlatinumText)
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MediaOutputFormat.entries.forEach { fmt ->
+                        val selected = uiState.format == fmt
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSetFormat(fmt) },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (fmt == MediaOutputFormat.GIF) Icons.Filled.GifBox else Icons.Filled.MovieCreation,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
+                            label = { Text(fmt.label) },
+                            colors = luxuryChipColors(),
+                            modifier = Modifier.testTag("studio_format_${fmt.name.lowercase()}"),
+                        )
                     }
+                }
 
+                Spacer(modifier = Modifier.height(14.dp))
+                Text("Source Mode", style = MaterialTheme.typography.titleSmall, color = PlatinumText)
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StudioInputMode.entries.forEach { mode ->
+                        val selected = uiState.inputMode == mode
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSetInputMode(mode) },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
+                            label = { Text(mode.label) },
+                            colors = luxuryChipColors(),
+                            modifier = Modifier.testTag("studio_mode_${mode.name.lowercase()}"),
+                        )
+                    }
+                }
+
+                if (uiState.inputMode == StudioInputMode.PHOTO_SLIDESHOW) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("SOURCE MODE", style = MaterialTheme.typography.labelSmall, color = SteelText)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StudioInputMode.entries.forEach { mode ->
-                            FilterChip(
-                                selected = uiState.inputMode == mode,
-                                onClick = { onSetInputMode(mode) },
-                                label = { Text(mode.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                ),
-                                modifier = Modifier.testTag("studio_mode_${mode.name.lowercase()}"),
-                            )
-                        }
-                    }
-
-                    if (uiState.inputMode == StudioInputMode.PHOTO_SLIDESHOW) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = onPickPhotos,
-                            border = BorderStroke(1.dp, CrimsonPrimary),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("studio_pick_photos_button"),
-                        ) {
-                            Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = CrimsonPrimary)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Pick Unlimited Photos from Gallery", color = PlatinumText)
-                        }
+                    LuxurySecondaryButton(
+                        onClick = onPickPhotos,
+                        accentBorder = CrimsonHover.copy(alpha = 0.5f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("studio_pick_photos_button"),
+                    ) {
+                        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = CrimsonHover, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Pick Photos from Gallery", color = PlatinumText)
                     }
                 }
             }
@@ -460,63 +458,57 @@ private fun StudioControlsAndGalleryList(
 
         // Storyboard & Idea Prompt Card
         item(key = "prompt_director") {
-            Surface(
-                color = GraphiteSurface,
-                shape = MaterialTheme.shapes.large,
-                border = BorderStroke(1.dp, GraphiteOutline),
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("PROJECT & STORYBOARD DIRECTOR", style = MaterialTheme.typography.labelSmall, color = SteelText)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = uiState.title,
-                        onValueChange = onSetTitle,
-                        label = { Text("Clip Title") },
-                        singleLine = true,
-                        colors = fieldColors,
+            LuxuryGlassCard(contentPadding = PaddingValues(18.dp)) {
+                Text("Storyboard Director", style = MaterialTheme.typography.titleSmall, color = PlatinumText)
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = uiState.title,
+                    onValueChange = onSetTitle,
+                    label = { Text("Clip Title") },
+                    singleLine = true,
+                    shape = LuxuryInputShape,
+                    colors = fieldColors,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("studio_title_input"),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = uiState.prompt,
+                    onValueChange = onSetPrompt,
+                    label = { Text("Describe the idea, scenes, or captions") },
+                    minLines = 2,
+                    maxLines = 4,
+                    shape = LuxuryInputShape,
+                    colors = fieldColors,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("studio_prompt_input"),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LuxuryPrimaryButton(
+                        onClick = { onDraftStoryboard(true) },
+                        enabled = isOnline && uiState.generationState !is StudioGenerationState.DraftingStoryboard,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("studio_title_input"),
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = uiState.prompt,
-                        onValueChange = onSetPrompt,
-                        label = { Text("Describe the motion idea, scenes, or captions") },
-                        minLines = 2,
-                        maxLines = 4,
-                        colors = fieldColors,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("studio_prompt_input"),
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .weight(1f)
+                            .testTag("studio_ai_storyboard_button"),
                     ) {
-                        Button(
-                            onClick = { onDraftStoryboard(true) },
-                            enabled = isOnline && uiState.generationState !is StudioGenerationState.DraftingStoryboard,
-                            colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("studio_ai_storyboard_button"),
-                        ) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (isOnline) "AI Storyboard" else "Offline")
-                        }
-                        OutlinedButton(
-                            onClick = { onDraftStoryboard(false) },
-                            enabled = uiState.generationState !is StudioGenerationState.DraftingStoryboard,
-                            border = BorderStroke(1.dp, GraphiteOutline),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("studio_local_storyboard_button"),
-                        ) {
-                            Text("Local Scenes", color = PlatinumText)
-                        }
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (isOnline) "AI Storyboard" else "Offline", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    }
+                    LuxurySecondaryButton(
+                        onClick = { onDraftStoryboard(false) },
+                        enabled = uiState.generationState !is StudioGenerationState.DraftingStoryboard,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("studio_local_storyboard_button"),
+                    ) {
+                        Text("Local Scenes", color = PlatinumText)
                     }
                 }
             }
@@ -524,75 +516,75 @@ private fun StudioControlsAndGalleryList(
 
         // Scenes Timeline Card
         item(key = "scenes_timeline") {
-            Surface(
-                color = GraphiteSurface,
-                shape = MaterialTheme.shapes.large,
-                border = BorderStroke(1.dp, GraphiteOutline),
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+            LuxuryGlassCard(contentPadding = PaddingValues(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "SCENES (${uiState.scenes.size} · NO CAP)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = SteelText,
+                            text = "Scenes",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = PlatinumText,
                         )
-                        TextButton(
-                            onClick = onAddEmptyScene,
-                            modifier = Modifier.testTag("studio_add_scene_button"),
-                        ) {
-                            Icon(Icons.Outlined.Add, contentDescription = null, tint = CrimsonPrimary, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Add Scene", color = CrimsonPrimary)
-                        }
+                        LuxuryBadge(text = "${uiState.scenes.size}", accentColor = AshText)
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        uiState.scenes.forEachIndexed { index, scene ->
-                            Surface(
-                                color = GraphiteElevated,
-                                shape = MaterialTheme.shapes.medium,
-                                border = BorderStroke(1.dp, GraphiteOutline),
+                    TextButton(
+                        onClick = onAddEmptyScene,
+                        modifier = Modifier.testTag("studio_add_scene_button"),
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, tint = CrimsonHover, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Add Scene", color = CrimsonHover)
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    uiState.scenes.forEachIndexed { index, scene ->
+                        Surface(
+                            color = ObsidianCardSubtle,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, TitaniumSpecularEdge),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "${index + 1}. ${scene.headline}",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = PlatinumText,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = buildString {
-                                                append(String.format(java.util.Locale.US, "%.1fs", scene.durationMs / 1000f))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${index + 1}. ${scene.headline}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = PlatinumText,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = buildString {
+                                            append(String.format(java.util.Locale.US, "%.1fs", scene.durationMs / 1000f))
+                                            append(" · ")
+                                            append(if (scene.photoUriString != null) "Photo" else scene.motionPattern.label)
+                                            if (scene.subcaption.isNotBlank()) {
                                                 append(" · ")
-                                                append(if (scene.photoUriString != null) "Photo" else scene.motionPattern.label)
-                                                if (scene.subcaption.isNotBlank()) {
-                                                    append(" · ")
-                                                    append(scene.subcaption)
-                                                }
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = AshText,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    IconButton(onClick = { onEditScene(scene) }) {
-                                        Icon(Icons.Outlined.Edit, contentDescription = "Edit scene", tint = AshText)
-                                    }
-                                    IconButton(onClick = { onRemoveScene(scene.id) }) {
-                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove scene", tint = ErrorCrimson)
-                                    }
+                                                append(scene.subcaption)
+                                            }
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = AshText,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                IconButton(onClick = { onEditScene(scene) }) {
+                                    Icon(Icons.Outlined.Edit, contentDescription = "Edit scene", tint = AshText)
+                                }
+                                IconButton(onClick = { onRemoveScene(scene.id) }) {
+                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Remove scene", tint = ErrorCrimson)
                                 }
                             }
                         }
@@ -603,128 +595,127 @@ private fun StudioControlsAndGalleryList(
 
         // Unrestricted Encoding & Style Settings Card
         item(key = "encoding_settings") {
-            Surface(
-                color = GraphiteSurface,
-                shape = MaterialTheme.shapes.large,
-                border = BorderStroke(1.dp, GraphiteOutline),
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("QUALITY, ASPECT & VISUAL THEME (ALL UNLOCKED)", style = MaterialTheme.typography.labelSmall, color = SteelText)
+            LuxuryGlassCard(contentPadding = PaddingValues(18.dp)) {
+                Text("Quality & Style", style = MaterialTheme.typography.titleSmall, color = PlatinumText)
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text("Resolution", style = MaterialTheme.typography.labelMedium, color = AshText)
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StudioQualityPreset.entries.forEach { preset ->
+                        val selected = uiState.qualityPreset == preset
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSetQualityPreset(preset) },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
+                            label = { Text(preset.label) },
+                            colors = luxuryChipColors(),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Text("Aspect Ratio", style = MaterialTheme.typography.labelMedium, color = AshText)
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StudioAspectRatio.entries.forEach { ratio ->
+                        val selected = uiState.aspectRatio == ratio
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSetAspectRatio(ratio) },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
+                            label = { Text(ratio.label) },
+                            colors = luxuryChipColors(),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Text("Frame Rate", style = MaterialTheme.typography.labelMedium, color = AshText)
+                Spacer(modifier = Modifier.height(6.dp))
+                val fpsOptions = if (uiState.format == MediaOutputFormat.GIF) {
+                    listOf(10, 15, 20, 24)
+                } else {
+                    listOf(15, 24, 30, 60)
+                }
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    fpsOptions.forEach { fps ->
+                        val selected = uiState.fps == fps
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSetFps(fps) },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
+                            label = { Text("$fps fps") },
+                            colors = luxuryChipColors(),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Text("Visual Theme", style = MaterialTheme.typography.labelMedium, color = AshText)
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MotionVisualStyle.entries.forEach { style ->
+                        val selected = uiState.visualStyle == style
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSetVisualStyle(style) },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
+                            label = { Text(style.label) },
+                            colors = luxuryChipColors(),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Text("Transition", style = MaterialTheme.typography.labelMedium, color = AshText)
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SceneTransition.entries.forEach { tr ->
+                        val selected = uiState.transition == tr
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSetTransition(tr) },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
+                            label = { Text(tr.label) },
+                            colors = luxuryChipColors(),
+                        )
+                    }
+                }
+
+                if (uiState.format == MediaOutputFormat.GIF) {
                     Spacer(modifier = Modifier.height(10.dp))
-
-                    Text("Resolution", style = MaterialTheme.typography.labelMedium, color = AshText)
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        StudioQualityPreset.entries.forEach { preset ->
-                            FilterChip(
-                                selected = uiState.qualityPreset == preset,
-                                onClick = { onSetQualityPreset(preset) },
-                                label = { Text(preset.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                ),
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Aspect Ratio", style = MaterialTheme.typography.labelMedium, color = AshText)
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        StudioAspectRatio.entries.forEach { ratio ->
-                            FilterChip(
-                                selected = uiState.aspectRatio == ratio,
-                                onClick = { onSetAspectRatio(ratio) },
-                                label = { Text(ratio.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                ),
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Frame Rate (FPS)", style = MaterialTheme.typography.labelMedium, color = AshText)
-                    val fpsOptions = if (uiState.format == MediaOutputFormat.GIF) {
-                        listOf(10, 15, 20, 24)
-                    } else {
-                        listOf(15, 24, 30, 60)
-                    }
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        fpsOptions.forEach { fps ->
-                            FilterChip(
-                                selected = uiState.fps == fps,
-                                onClick = { onSetFps(fps) },
-                                label = { Text("$fps FPS") },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                ),
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Visual Theme", style = MaterialTheme.typography.labelMedium, color = AshText)
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        MotionVisualStyle.entries.forEach { style ->
-                            FilterChip(
-                                selected = uiState.visualStyle == style,
-                                onClick = { onSetVisualStyle(style) },
-                                label = { Text(style.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                ),
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Transition", style = MaterialTheme.typography.labelMedium, color = AshText)
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SceneTransition.entries.forEach { tr ->
-                            FilterChip(
-                                selected = uiState.transition == tr,
-                                onClick = { onSetTransition(tr) },
-                                label = { Text(tr.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                ),
-                            )
-                        }
-                    }
-
-                    if (uiState.format == MediaOutputFormat.GIF) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text("Loop GIF Infinitely", style = MaterialTheme.typography.bodyMedium, color = PlatinumText)
-                            Switch(
-                                checked = uiState.gifLoopInfinite,
-                                onCheckedChange = onSetGifLoopInfinite,
-                                colors = SwitchDefaults.colors(checkedTrackColor = CrimsonPrimary),
-                            )
-                        }
+                        Text("Loop GIF Infinitely", style = MaterialTheme.typography.bodyMedium, color = PlatinumText)
+                        Switch(
+                            checked = uiState.gifLoopInfinite,
+                            onCheckedChange = onSetGifLoopInfinite,
+                            colors = SwitchDefaults.colors(checkedTrackColor = CrimsonPrimary),
+                        )
                     }
                 }
             }
@@ -744,26 +735,27 @@ private fun StudioControlsAndGalleryList(
 
         // Creations Gallery Section
         item(key = "gallery_header") {
-            Text(
-                text = "LOCAL CREATIONS GALLERY (${galleryRecords.size})",
-                style = MaterialTheme.typography.labelSmall,
-                color = SteelText,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+            ) {
+                Text(
+                    text = "Saved Creations",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = AshText,
+                )
+                LuxuryBadge(text = "${galleryRecords.size}", accentColor = AshText)
+            }
         }
 
         if (galleryRecords.isEmpty()) {
             item(key = "gallery_empty") {
-                Surface(
-                    color = GraphiteDeep,
-                    shape = MaterialTheme.shapes.medium,
-                    border = BorderStroke(1.dp, GraphiteOutline),
-                ) {
+                LuxuryGlassCard(contentPadding = PaddingValues(18.dp)) {
                     Text(
-                        text = "No generated GIFs or videos yet. Render your first clip above—no credits, limits, or watermarks.",
+                        text = "No generated GIFs or videos yet. Render your first clip above — no watermarks or limits.",
                         style = MaterialTheme.typography.bodySmall,
                         color = AshText,
-                        modifier = Modifier.padding(14.dp),
                     )
                 }
             }
@@ -788,104 +780,104 @@ private fun StudioExportActionCard(
     onSaveCompleted: (GeneratedMediaRecord) -> Unit,
     onShareCompleted: (GeneratedMediaRecord) -> Unit,
 ) {
-    Surface(
-        color = GraphiteSurface,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.55f)),
+    LuxuryGlassCard(
+        elevated = true,
+        highlighted = true,
+        contentPadding = PaddingValues(18.dp),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            when (val state = uiState.generationState) {
-                is StudioGenerationState.Idle -> {
-                    Button(
-                        onClick = onGenerate,
-                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("studio_generate_button"),
-                    ) {
-                        Text(
-                            text = "Generate ${uiState.format.label} (Free · No Watermark)",
-                            color = Color.White,
-                        )
-                    }
-                }
-                is StudioGenerationState.DraftingStoryboard -> {
-                    Text(state.message, style = MaterialTheme.typography.bodyMedium, color = PlatinumText)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = CrimsonPrimary,
-                        trackColor = GraphiteElevated,
+        when (val state = uiState.generationState) {
+            is StudioGenerationState.Idle -> {
+                LuxuryPrimaryButton(
+                    onClick = onGenerate,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("studio_generate_button"),
+                ) {
+                    Text(
+                        text = "Generate ${uiState.format.label} · No Watermark",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
                     )
                 }
-                is StudioGenerationState.Rendering -> {
-                    Text(state.stageLabel, style = MaterialTheme.typography.bodyMedium, color = PlatinumText)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { state.progress },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = CrimsonPrimary,
-                        trackColor = GraphiteElevated,
+            }
+            is StudioGenerationState.DraftingStoryboard -> {
+                Text(state.message, style = MaterialTheme.typography.bodyMedium, color = PlatinumText)
+                Spacer(modifier = Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = CrimsonHover,
+                    trackColor = GraphiteElevated,
+                )
+            }
+            is StudioGenerationState.Rendering -> {
+                Text(state.stageLabel, style = MaterialTheme.typography.bodyMedium, color = PlatinumText)
+                Spacer(modifier = Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { state.progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = CrimsonHover,
+                    trackColor = GraphiteElevated,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                LuxurySecondaryButton(
+                    onClick = onCancel,
+                    accentBorder = ErrorCrimson.copy(alpha = 0.45f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.Cancel, contentDescription = null, tint = ErrorCrimson, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Cancel Render", color = ErrorCrimson)
+                }
+            }
+            is StudioGenerationState.Completed -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = EmeraldStatus)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Ready: ${state.record.title} (${formatFileSize(state.record.fileSizeBytes)})",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = PlatinumText,
+                        modifier = Modifier.weight(1f),
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = onCancel,
-                        border = BorderStroke(1.dp, GraphiteOutline),
-                        modifier = Modifier.fillMaxWidth(),
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LuxuryPrimaryButton(
+                        onClick = { onSaveCompleted(state.record) },
+                        modifier = Modifier.weight(1f),
                     ) {
-                        Icon(Icons.Outlined.Cancel, contentDescription = null, tint = ErrorCrimson)
+                        Icon(Icons.Outlined.Download, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Cancel Render", color = ErrorCrimson)
+                        Text("Save", color = Color.White, style = MaterialTheme.typography.labelLarge)
                     }
-                }
-                is StudioGenerationState.Completed -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = EmeraldStatus)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Ready: ${state.record.title} (${formatFileSize(state.record.fileSizeBytes)})",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = PlatinumText,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = { onSaveCompleted(state.record) },
-                            colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Save to Gallery")
-                        }
-                        OutlinedButton(
-                            onClick = { onShareCompleted(state.record) },
-                            border = BorderStroke(1.dp, GraphiteOutline),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Share", color = PlatinumText)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(onClick = onGenerate, modifier = Modifier.fillMaxWidth()) {
-                        Text("Render New Version", color = AshText)
-                    }
-                }
-                is StudioGenerationState.Error -> {
-                    Text(state.message, style = MaterialTheme.typography.bodySmall, color = ErrorCrimson)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = onGenerate,
-                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                        modifier = Modifier.fillMaxWidth(),
+                    LuxurySecondaryButton(
+                        onClick = { onShareCompleted(state.record) },
+                        modifier = Modifier.weight(1f),
                     ) {
-                        Text("Retry ${uiState.format.label}")
+                        Icon(Icons.Outlined.Share, contentDescription = null, tint = PlatinumText, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Share", color = PlatinumText)
                     }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                TextButton(onClick = onGenerate, modifier = Modifier.fillMaxWidth()) {
+                    Text("Render New Version", color = AshText)
+                }
+            }
+            is StudioGenerationState.Error -> {
+                Text(state.message, style = MaterialTheme.typography.bodySmall, color = ErrorCrimson)
+                Spacer(modifier = Modifier.height(10.dp))
+                LuxuryPrimaryButton(
+                    onClick = onGenerate,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Retry ${uiState.format.label}", color = Color.White, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -899,24 +891,29 @@ private fun GeneratedMediaCard(
     onShare: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Surface(
-        color = GraphiteElevated,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, GraphiteOutline),
+    LuxuryGlassCard(
+        shape = RoundedCornerShape(18.dp),
+        contentPadding = PaddingValues(14.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = if (record.format == MediaOutputFormat.GIF) Icons.Filled.GifBox else Icons.Filled.MovieCreation,
-                contentDescription = record.format.label,
-                tint = CrimsonPrimary,
-                modifier = Modifier.size(28.dp),
-            )
-            Spacer(modifier = Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(CrimsonContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (record.format == MediaOutputFormat.GIF) Icons.Filled.GifBox else Icons.Filled.MovieCreation,
+                    contentDescription = record.format.label,
+                    tint = CrimsonHover,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = record.title,
@@ -926,7 +923,7 @@ private fun GeneratedMediaCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${record.format.extension.uppercase()} · ${record.width}x${record.height} · ${record.fps}fps · ${formatFileSize(record.fileSizeBytes)}",
+                    text = "${record.format.extension.uppercase()} · ${record.width}×${record.height} · ${record.fps}fps · ${formatFileSize(record.fileSizeBytes)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = AshText,
                 )
@@ -962,15 +959,18 @@ private fun SceneEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = GraphiteSurface,
-        title = { Text("Edit Scene", color = PlatinumText) },
+        containerColor = ObsidianDialog,
+        shape = LuxuryDialogShape,
+        title = { Text("Edit Scene", color = PlatinumText, style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = headline,
                     onValueChange = { headline = it },
                     label = { Text("Headline") },
                     singleLine = true,
+                    shape = LuxuryInputShape,
+                    colors = luxuryTextFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -978,6 +978,8 @@ private fun SceneEditorDialog(
                     onValueChange = { subcaption = it },
                     label = { Text("Subcaption") },
                     maxLines = 3,
+                    shape = LuxuryInputShape,
+                    colors = luxuryTextFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
@@ -987,12 +989,16 @@ private fun SceneEditorDialog(
                 )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     listOf(1000L, 1800L, 2500L, 4000L, 6000L).forEach { dur ->
+                        val selected = durationMs == dur
                         FilterChip(
-                            selected = durationMs == dur,
+                            selected = selected,
                             onClick = { durationMs = dur },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
+                            colors = luxuryChipColors(),
                             label = { Text("${dur / 1000f}s") },
                         )
                     }
@@ -1000,12 +1006,16 @@ private fun SceneEditorDialog(
                 Text("Motion Pattern", style = MaterialTheme.typography.labelMedium, color = AshText)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SceneMotionPattern.entries.forEach { p ->
+                        val selected = pattern == p
                         FilterChip(
-                            selected = pattern == p,
+                            selected = selected,
                             onClick = { pattern = p },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
+                            colors = luxuryChipColors(),
                             label = { Text(p.label) },
                         )
                     }
@@ -1013,7 +1023,7 @@ private fun SceneEditorDialog(
             }
         },
         confirmButton = {
-            Button(
+            LuxuryPrimaryButton(
                 onClick = {
                     onSave(
                         scene.copy(
@@ -1024,9 +1034,9 @@ private fun SceneEditorDialog(
                         ),
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
             ) {
-                Text("Save")
+                Text("Save", color = Color.White, style = MaterialTheme.typography.labelLarge)
             }
         },
         dismissButton = {
@@ -1046,20 +1056,26 @@ private fun AiImageStudioCard(
     fieldColors: androidx.compose.material3.TextFieldColors,
 ) {
     var imagePrompt by remember { mutableStateOf("") }
-    Surface(
-        color = GraphiteSurface.copy(alpha = 0.95f),
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.55f)),
+    LuxuryGlassCard(
+        elevated = true,
+        highlighted = true,
+        contentPadding = PaddingValues(18.dp),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(CrimsonContainer),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Filled.AutoAwesome,
@@ -1067,102 +1083,108 @@ private fun AiImageStudioCard(
                         tint = CrimsonHover,
                         modifier = Modifier.size(18.dp),
                     )
-                    Text(
-                        text = "AI IMAGE STUDIO",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CrimsonHover,
-                    )
                 }
-                if (state is AiImageGenUiState.Success) {
-                    IconButton(onClick = onClear) {
-                        Icon(
-                            imageVector = Icons.Outlined.Close,
-                            contentDescription = "Clear generated image",
-                            tint = AshText,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
+                Text(
+                    text = "AI Image Studio",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = PlatinumText,
+                )
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Generate custom high-resolution artwork with Gemini Nano Banana 2.1.",
-                style = MaterialTheme.typography.bodySmall,
-                color = AshText,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = imagePrompt,
-                onValueChange = { imagePrompt = it },
-                placeholder = { Text("Describe the scene, lighting, mood, or subject...", color = SteelText) },
-                minLines = 2,
-                maxLines = 3,
-                colors = fieldColors,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("ai_image_prompt_input"),
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Button(
-                onClick = { onGenerate(imagePrompt) },
-                enabled = isOnline && state !is AiImageGenUiState.Loading && imagePrompt.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("ai_image_generate_button"),
-            ) {
-                if (state is AiImageGenUiState.Loading) {
-                    CircularProgressIndicator(
+            if (state is AiImageGenUiState.Success) {
+                IconButton(onClick = onClear) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = "Clear generated image",
+                        tint = AshText,
                         modifier = Modifier.size(18.dp),
-                        color = PlatinumText,
-                        strokeWidth = 2.dp,
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Generating Artwork...")
-                } else {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (isOnline) "Generate AI Image" else "Offline — Connect to Generate")
                 }
             }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Generate custom high-resolution artwork with Gemini Nano Banana 2.1.",
+            style = MaterialTheme.typography.bodySmall,
+            color = AshText,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedTextField(
+            value = imagePrompt,
+            onValueChange = { imagePrompt = it },
+            placeholder = { Text("Describe the scene, lighting, mood, or subject…", color = SteelText) },
+            minLines = 2,
+            maxLines = 3,
+            shape = LuxuryInputShape,
+            colors = fieldColors,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("ai_image_prompt_input"),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        LuxuryPrimaryButton(
+            onClick = { onGenerate(imagePrompt) },
+            enabled = isOnline && state !is AiImageGenUiState.Loading && imagePrompt.isNotBlank(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("ai_image_generate_button"),
+        ) {
+            if (state is AiImageGenUiState.Loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Generating Artwork…", color = Color.White, style = MaterialTheme.typography.labelLarge)
+            } else {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (isOnline) "Generate AI Image" else "Offline — Connect to Generate",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
 
-            when (state) {
-                is AiImageGenUiState.Idle -> Unit
-                is AiImageGenUiState.Loading -> {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = CrimsonPrimary,
-                        trackColor = GraphiteElevated,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Rendering your image — this usually takes 15–45 seconds.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AshText,
-                    )
-                }
-                is AiImageGenUiState.Success -> {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Image(
-                        bitmap = state.bitmap.asImageBitmap(),
-                        contentDescription = state.prompt,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .clip(RoundedCornerShape(14.dp)),
-                    )
-                }
-                is AiImageGenUiState.Error -> {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = state.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ErrorCrimson,
-                    )
-                }
+        when (state) {
+            is AiImageGenUiState.Idle -> Unit
+            is AiImageGenUiState.Loading -> {
+                Spacer(modifier = Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = CrimsonHover,
+                    trackColor = GraphiteElevated,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Rendering your image — usually 15–45 seconds.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AshText,
+                )
+            }
+            is AiImageGenUiState.Success -> {
+                Spacer(modifier = Modifier.height(14.dp))
+                Image(
+                    bitmap = state.bitmap.asImageBitmap(),
+                    contentDescription = state.prompt,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(20.dp)),
+                )
+            }
+            is AiImageGenUiState.Error -> {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = state.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ErrorCrimson,
+                )
             }
         }
     }

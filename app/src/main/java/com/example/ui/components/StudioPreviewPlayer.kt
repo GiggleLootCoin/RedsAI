@@ -50,10 +50,9 @@ import androidx.compose.ui.unit.dp
 import com.example.data.media.MotionFrameRenderer
 import com.example.domain.model.MotionProjectSpec
 import com.example.ui.theme.AshText
+import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.CrimsonPrimary
-import com.example.ui.theme.GraphiteDeep
 import com.example.ui.theme.GraphiteElevated
-import com.example.ui.theme.GraphiteOutline
 import com.example.ui.theme.PlatinumText
 import kotlinx.coroutines.delay
 
@@ -128,113 +127,109 @@ fun StudioPreviewPlayer(
         frameBitmap.asImageBitmap()
     }
 
-    Surface(
+    LuxuryGlassCard(
         modifier = modifier.fillMaxWidth(),
-        color = GraphiteDeep,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.45f)),
+        elevated = true,
+        highlighted = true,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    StudioSignalLed(color = CrimsonPrimary, pulse = isPlaying, size = 6.dp)
-                    Text(
-                        text = "LIVE DECK // PREVIEW",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CrimsonPrimary,
-                    )
-                }
-                StudioLedBarStrip(activeSegments = if (isPlaying) 5 else 2, totalSegments = 6)
+                StudioSignalLed(color = CrimsonHover, pulse = isPlaying, size = 6.dp)
                 Text(
-                    text = "${targetW}x$targetH · ${spec.fps} FPS · ${spec.format.extension.uppercase()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AshText,
+                    text = "Live Preview",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PlatinumText,
                 )
             }
+            LuxuryBadge(
+                text = "${targetW}×$targetH · ${spec.fps} fps",
+                accentColor = AshText,
+            )
+        }
 
-            Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-            Box(
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 216.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                .background(Color.Black),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                bitmap = renderedImageBitmap,
+                contentDescription = "Motion Studio live preview",
+                contentScale = ContentScale.Fit,
+                filterQuality = FilterQuality.High,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 210.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(Color.Black),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    bitmap = renderedImageBitmap,
-                    contentDescription = "Motion Studio live preview",
-                    contentScale = ContentScale.Fit,
-                    filterQuality = FilterQuality.High,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(
-                            (spec.aspectRatio.ratioWidth.toFloat() / spec.aspectRatio.ratioHeight.toFloat())
-                                .coerceIn(0.56f, 1.85f),
-                        ),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = { isPlaying = !isPlaying },
-                    modifier = Modifier.testTag("studio_preview_play_pause"),
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (isPlaying) "Pause preview" else "Play preview",
-                        tint = PlatinumText,
-                    )
-                }
-
-                IconButton(
-                    onClick = {
-                        elapsedMs = 0L
-                        isPlaying = true
-                    },
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.RestartAlt,
-                        contentDescription = "Restart preview",
-                        tint = AshText,
-                    )
-                }
-
-                Slider(
-                    value = (elapsedMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f),
-                    onValueChange = { fraction ->
-                        isPlaying = false
-                        elapsedMs = (fraction * totalDurationMs).toLong()
-                    },
-                    colors = SliderDefaults.colors(
-                        thumbColor = CrimsonPrimary,
-                        activeTrackColor = CrimsonPrimary,
-                        inactiveTrackColor = GraphiteElevated,
+                    .aspectRatio(
+                        (spec.aspectRatio.ratioWidth.toFloat() / spec.aspectRatio.ratioHeight.toFloat())
+                            .coerceIn(0.56f, 1.85f),
                     ),
-                    modifier = Modifier.weight(1f),
-                )
+            )
+        }
 
-                Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-                Text(
-                    text = String.format(java.util.Locale.US, "%.1fs", totalDurationMs / 1000f),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AshText,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = { isPlaying = !isPlaying },
+                modifier = Modifier.testTag("studio_preview_play_pause"),
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause preview" else "Play preview",
+                    tint = PlatinumText,
                 )
             }
+
+            IconButton(
+                onClick = {
+                    elapsedMs = 0L
+                    isPlaying = true
+                },
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.RestartAlt,
+                    contentDescription = "Restart preview",
+                    tint = AshText,
+                )
+            }
+
+            Slider(
+                value = (elapsedMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f),
+                onValueChange = { fraction ->
+                    isPlaying = false
+                    elapsedMs = (fraction * totalDurationMs).toLong()
+                },
+                colors = SliderDefaults.colors(
+                    thumbColor = com.example.ui.theme.CrimsonHover,
+                    activeTrackColor = CrimsonPrimary,
+                    inactiveTrackColor = GraphiteElevated,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Text(
+                text = String.format(java.util.Locale.US, "%.1fs", totalDurationMs / 1000f),
+                style = MaterialTheme.typography.labelSmall,
+                color = AshText,
+            )
         }
     }
 }

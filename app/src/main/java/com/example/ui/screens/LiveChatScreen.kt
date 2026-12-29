@@ -95,28 +95,40 @@ import com.example.data.ai.LiveTranscriptEntry
 import com.example.data.ai.LiveVoicePhase
 import com.example.domain.model.LiveVoicePersona
 import com.example.domain.model.MessageRole
+import com.example.ui.components.LuxuryBadge
+import com.example.ui.components.LuxuryChipShape
+import com.example.ui.components.LuxuryGlassCard
+import com.example.ui.components.LuxuryPrimaryButton
+import com.example.ui.components.LuxurySecondaryButton
+import com.example.ui.components.RedsAiEmblem
 import com.example.ui.components.StudioAtmosphericBackdrop
 import com.example.ui.components.StudioLaserDivider
-import com.example.ui.components.StudioLedBarStrip
 import com.example.ui.components.StudioSignalLed
 import com.example.ui.components.StudioSmartMicPill
-import com.example.ui.components.RedsAiEmblem
+import com.example.ui.components.luxuryChipBorder
+import com.example.ui.components.luxuryChipColors
+import com.example.ui.components.luxuryTextFieldColors
 import com.example.ui.theme.AmberStatus
 import com.example.ui.theme.AshText
-import com.example.ui.theme.CrimsonAuraBorder
 import com.example.ui.theme.CrimsonContainer
 import com.example.ui.theme.CrimsonDeep
 import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.EmeraldStatus
-import com.example.ui.theme.GraphiteDeep
+import com.example.ui.theme.GlassSurfaceBottom
+import com.example.ui.theme.GlassSurfaceTop
 import com.example.ui.theme.GraphiteElevated
-import com.example.ui.theme.GraphiteOutline
-import com.example.ui.theme.GraphiteOutlineStrong
-import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.ObsidianChrome
+import com.example.ui.theme.ObsidianChromeDock
+import com.example.ui.theme.HairlineBottom
 import com.example.ui.theme.PlatinumText
+import com.example.ui.theme.RubyGradientEnd
+import com.example.ui.theme.RubyGradientStart
 import com.example.ui.theme.SteelText
+import com.example.ui.theme.TitaniumSpecularEdge
 import com.example.ui.theme.TitaniumSpecularTop
+import com.example.ui.theme.UserBubbleBottom
+import com.example.ui.theme.UserBubbleTop
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -180,24 +192,20 @@ fun LiveChatScreen(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Dedicated Live Window Console Header
+                // Frosted Live Header
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = GraphiteDeep.copy(alpha = 0.96f),
-                    border = BorderStroke(
-                        1.dp,
-                        Brush.verticalGradient(colors = listOf(TitaniumSpecularTop, GraphiteOutline)),
-                    ),
-                    shadowElevation = 6.dp,
+                    color = ObsidianChrome,
+                    shadowElevation = 4.dp,
                 ) {
                     Column {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = if (compactVertical) 6.dp else 10.dp),
+                                .padding(horizontal = 16.dp, vertical = if (compactVertical) 6.dp else 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RedsAiEmblem(size = if (compactVertical) 28.dp else 36.dp, glow = true)
+                            RedsAiEmblem(size = if (compactVertical) 28.dp else 38.dp, glow = true)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(
@@ -209,18 +217,7 @@ fun LiveChatScreen(
                                         style = MaterialTheme.typography.titleMedium,
                                         color = PlatinumText,
                                     )
-                                    Surface(
-                                        color = CrimsonContainer,
-                                        shape = RoundedCornerShape(4.dp),
-                                        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.7f)),
-                                    ) {
-                                        Text(
-                                            text = "LIVE DECK",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = PlatinumText,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        )
-                                    }
+                                    LuxuryBadge(text = "Live", accentColor = CrimsonHover)
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -229,22 +226,15 @@ fun LiveChatScreen(
                                         pulse = !liveState.isPaused,
                                         size = 6.dp,
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
                                     Text(
-                                        text = "${liveState.activeTier.label.uppercase()} · ${liveState.phase.label.uppercase()}",
+                                        text = "${liveState.activeTier.label} · ${liveState.phase.label}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = AshText,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                            }
-                            if (!compactVertical) {
-                                StudioLedBarStrip(
-                                    activeSegments = if (activeSpectrum) 5 else 2,
-                                    totalSegments = 6,
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
                             }
                             IconButton(
                                 onClick = onClose,
@@ -257,11 +247,11 @@ fun LiveChatScreen(
                                 )
                             }
                         }
-                        StudioLaserDivider(accentColor = CrimsonPrimary)
+                        StudioLaserDivider()
                     }
                 }
 
-                // Voice Persona & Hands-Free Channel Strips
+                // Voice Persona & Hands-Free Pill Strip
                 Row(
                     modifier = Modifier
                         .widthIn(max = 820.dp)
@@ -283,25 +273,18 @@ fun LiveChatScreen(
                         FilterChip(
                             selected = selected,
                             onClick = { onSelectPersona(persona) },
+                            shape = LuxuryChipShape,
+                            border = luxuryChipBorder(selected = selected),
                             label = { Text(persona.label, style = MaterialTheme.typography.labelSmall) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = CrimsonContainer,
-                                selectedLabelColor = PlatinumText,
-                                containerColor = GraphiteSurface,
-                                labelColor = AshText,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = GraphiteOutline,
-                                selectedBorderColor = CrimsonPrimary,
-                            ),
+                            colors = luxuryChipColors(),
                             modifier = Modifier.testTag("voice_persona_${persona.name.lowercase()}"),
                         )
                     }
                     FilterChip(
                         selected = liveState.isHandsFreeLoop,
                         onClick = { onToggleHandsFree(!liveState.isHandsFreeLoop) },
+                        shape = LuxuryChipShape,
+                        border = luxuryChipBorder(selected = liveState.isHandsFreeLoop),
                         leadingIcon = {
                             Icon(
                                 imageVector = if (liveState.isHandsFreeLoop) Icons.Filled.Mic else Icons.Filled.MicOff,
@@ -315,57 +298,43 @@ fun LiveChatScreen(
                                 style = MaterialTheme.typography.labelSmall,
                             )
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = CrimsonContainer,
-                            selectedLabelColor = PlatinumText,
-                            selectedLeadingIconColor = CrimsonHover,
-                            containerColor = GraphiteSurface,
-                            labelColor = AshText,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = liveState.isHandsFreeLoop,
-                            borderColor = GraphiteOutline,
-                            selectedBorderColor = CrimsonPrimary,
-                        ),
+                        colors = luxuryChipColors(),
                         modifier = Modifier.testTag("live_handsfree_chip"),
                     )
                 }
 
-                // Non-blocking Mic Permission Rack Alert
+                // Non-blocking Mic Permission Card
                 AnimatedVisibility(visible = !liveState.hasMicPermission) {
-                    Surface(
+                    LuxuryGlassCard(
                         modifier = Modifier
                             .widthIn(max = 820.dp)
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp),
-                        color = GraphiteElevated,
-                        shape = MaterialTheme.shapes.medium,
-                        border = BorderStroke(1.dp, CrimsonAuraBorder),
+                        highlighted = true,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                                 Text(
-                                    text = "Hands-free mic optional · Red speaks & remembers either way",
+                                    text = "Microphone optional",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = PlatinumText,
                                 )
                                 Text(
-                                    text = "Grant microphone access for real-time voice or type naturally below.",
+                                    text = "Enable mic for hands-free voice, or type naturally below.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = AshText,
                                 )
                             }
-                            Button(
+                            LuxuryPrimaryButton(
                                 onClick = onRequestMicPermission,
-                                colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                 modifier = Modifier.testTag("live_grant_mic_button"),
                             ) {
-                                Text("Enable Mic")
+                                Text("Enable Mic", color = Color.White, style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -442,7 +411,7 @@ fun LiveChatScreen(
 
                 Spacer(modifier = Modifier.height(if (compactVertical) 4.dp else 8.dp))
 
-                // Studio Console Transport Deck: Pause/Resume, Interrupt, Chime In
+                // Refined Pill Transport Controls
                 Row(
                     modifier = Modifier
                         .widthIn(max = 820.dp)
@@ -450,13 +419,13 @@ fun LiveChatScreen(
                         .padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 ) {
-                    OutlinedButton(
+                    LuxurySecondaryButton(
                         onClick = {
                             if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             if (liveState.isPaused) onResume() else onPause()
                         },
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, if (liveState.isPaused) EmeraldStatus else GraphiteOutlineStrong),
+                        accentBorder = if (liveState.isPaused) EmeraldStatus.copy(alpha = 0.6f) else null,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         modifier = Modifier.testTag("live_pause_button"),
                     ) {
                         Icon(
@@ -472,17 +441,13 @@ fun LiveChatScreen(
                         )
                     }
 
-                    Button(
+                    LuxurySecondaryButton(
                         onClick = {
                             if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onInterrupt()
                         },
-                        shape = RoundedCornerShape(8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CrimsonContainer,
-                            contentColor = PlatinumText,
-                        ),
-                        border = BorderStroke(1.dp, CrimsonPrimary),
+                        accentBorder = CrimsonHover.copy(alpha = 0.55f),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         modifier = Modifier.testTag("live_interrupt_button"),
                     ) {
                         Icon(
@@ -492,13 +457,12 @@ fun LiveChatScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Interrupt")
+                        Text("Interrupt", color = PlatinumText)
                     }
 
-                    OutlinedButton(
+                    LuxurySecondaryButton(
                         onClick = onCheckIn,
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         modifier = Modifier.testTag("live_checkin_button"),
                     ) {
                         Text("Chime In", color = PlatinumText)
@@ -507,7 +471,7 @@ fun LiveChatScreen(
 
                 Spacer(modifier = Modifier.height(if (compactVertical) 4.dp else 8.dp))
 
-                // Real-Time Studio Feed Transcript
+                // Real-Time Transcript
                 LazyColumn(
                     state = listState,
                     modifier = Modifier
@@ -516,35 +480,31 @@ fun LiveChatScreen(
                         .fillMaxWidth()
                         .testTag("live_transcript_list"),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (liveState.liveTranscript.isEmpty() && liveState.streamingReply.isBlank()) {
                         item {
-                            Surface(
+                            LuxuryGlassCard(
                                 modifier = Modifier.fillMaxWidth(),
-                                color = GraphiteSurface.copy(alpha = 0.92f),
-                                shape = MaterialTheme.shapes.large,
-                                border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                                contentPadding = PaddingValues(18.dp),
                             ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        StudioSignalLed(color = CrimsonHover, size = 7.dp)
-                                        Text(
-                                            text = "VOCAL BOOTH ONLINE // PERSISTENT MEMORY",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = CrimsonHover,
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    StudioSignalLed(color = EmeraldStatus, size = 7.dp)
                                     Text(
-                                        text = "Start speaking or type a thought below. Red remembers past conversations, pauses naturally on command, and adapts cleanly even offline.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = AshText,
+                                        text = "Voice ready · Memory active",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = PlatinumText,
                                     )
                                 }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Speak freely or type below. Red remembers past conversations and pauses naturally when you interrupt.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = AshText,
+                                )
                             }
                         }
                     } else {
@@ -565,7 +525,7 @@ fun LiveChatScreen(
                                     LiveTranscriptEntry(
                                         id = "partial",
                                         role = MessageRole.USER,
-                                        text = "${liveState.partialUserSpeech}...",
+                                        text = "${liveState.partialUserSpeech}…",
                                         timestamp = System.currentTimeMillis(),
                                     ),
                                 )
@@ -586,14 +546,13 @@ fun LiveChatScreen(
                     }
                 }
 
-                // Industrial Bottom Live Composer Console
+                // Frosted Live Composer
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = GraphiteDeep.copy(alpha = 0.96f),
-                    border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                    color = ObsidianChromeDock,
                 ) {
                     Column {
-                        StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.5f))
+                        StudioLaserDivider()
                         Row(
                             modifier = Modifier
                                 .widthIn(max = 820.dp)
@@ -606,7 +565,7 @@ fun LiveChatScreen(
                                 value = draftSpeechText,
                                 onValueChange = { draftSpeechText = it },
                                 placeholder = {
-                                    Text("Speak freely or type mid-conversation...", color = SteelText)
+                                    Text("Speak or type mid-conversation…", color = SteelText)
                                 },
                                 maxLines = 3,
                                 keyboardOptions = KeyboardOptions(
@@ -622,16 +581,8 @@ fun LiveChatScreen(
                                         }
                                     },
                                 ),
-                                shape = MaterialTheme.shapes.large,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = GraphiteElevated,
-                                    unfocusedContainerColor = GraphiteSurface,
-                                    focusedBorderColor = CrimsonPrimary,
-                                    unfocusedBorderColor = GraphiteOutline,
-                                    focusedTextColor = PlatinumText,
-                                    unfocusedTextColor = PlatinumText,
-                                    cursorColor = CrimsonPrimary,
-                                ),
+                                shape = RoundedCornerShape(24.dp),
+                                colors = luxuryTextFieldColors(),
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("live_text_input"),
@@ -640,22 +591,31 @@ fun LiveChatScreen(
                             Surface(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .size(50.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(50))
                                     .clickable(enabled = canSend) {
                                         val txt = draftSpeechText
                                         draftSpeechText = ""
                                         onSendTypedTurn(txt)
                                     }
                                     .testTag("live_send_button"),
-                                color = if (canSend) CrimsonPrimary else GraphiteElevated,
-                                shape = RoundedCornerShape(10.dp),
+                                color = Color.Transparent,
+                                shape = RoundedCornerShape(50),
                                 border = BorderStroke(
                                     1.dp,
-                                    if (canSend) CrimsonHover else GraphiteOutlineStrong,
+                                    if (canSend) Color.White.copy(alpha = 0.22f) else TitaniumSpecularEdge,
                                 ),
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                Box(
+                                    modifier = Modifier.background(
+                                        if (canSend) {
+                                            Brush.linearGradient(listOf(RubyGradientStart, RubyGradientEnd))
+                                        } else {
+                                            Brush.linearGradient(listOf(GraphiteElevated, GraphiteElevated))
+                                        },
+                                    ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Send,
                                         contentDescription = "Send to Live Voice",
@@ -679,36 +639,45 @@ private fun LiveTranscriptBubble(
     onTogglePlay: (() -> Unit)? = null,
 ) {
     val isUser = entry.role == MessageRole.USER
+    val shape = if (isUser) {
+        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp)
+    } else {
+        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 6.dp, bottomEnd = 20.dp)
+    }
+    val brush = if (isUser) {
+        Brush.verticalGradient(listOf(UserBubbleTop, UserBubbleBottom))
+    } else {
+        Brush.verticalGradient(listOf(GlassSurfaceTop, GlassSurfaceBottom))
+    }
+    val border = when {
+        isPlayingAudio -> Brush.verticalGradient(listOf(CrimsonHover, CrimsonPrimary.copy(alpha = 0.4f)))
+        isUser -> Brush.verticalGradient(listOf(CrimsonHover.copy(alpha = 0.42f), CrimsonPrimary.copy(alpha = 0.16f)))
+        else -> Brush.verticalGradient(listOf(TitaniumSpecularTop, TitaniumSpecularEdge, HairlineBottom))
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
     ) {
         Surface(
             modifier = Modifier.widthIn(max = 640.dp),
-            color = if (isUser) GraphiteElevated else GraphiteSurface,
-            shape = MaterialTheme.shapes.large,
-            border = BorderStroke(
-                width = 1.dp,
-                color = when {
-                    isPlayingAudio -> CrimsonHover
-                    isUser -> CrimsonPrimary.copy(alpha = 0.55f)
-                    else -> GraphiteOutlineStrong
-                },
-            ),
+            color = Color.Transparent,
+            shape = shape,
+            border = BorderStroke(width = 1.dp, brush = border),
         ) {
-            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Column(
+                modifier = Modifier
+                    .background(brush)
+                    .padding(horizontal = 15.dp, vertical = 11.dp),
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = if (isUser) "YOU // MIC" else "RED'S AI // VOICE",
+                        text = if (isUser) "You" else "Red's AI",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isUser) CrimsonHover else AshText,
-                    )
-                    StudioLedBarStrip(
-                        activeSegments = if (isPlayingAudio) 4 else if (isUser) 3 else 4,
-                        totalSegments = 4,
                     )
                     if (onTogglePlay != null) {
                         IconButton(
@@ -718,13 +687,13 @@ private fun LiveTranscriptBubble(
                             Icon(
                                 imageVector = if (isPlayingAudio) Icons.Filled.Stop else Icons.AutoMirrored.Filled.VolumeUp,
                                 contentDescription = if (isPlayingAudio) "Stop playback" else "Replay spoken response",
-                                tint = if (isPlayingAudio) CrimsonPrimary else AshText,
+                                tint = if (isPlayingAudio) CrimsonHover else AshText,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = entry.text,
                     style = MaterialTheme.typography.bodyMedium,
@@ -808,11 +777,25 @@ private fun StudioSubBassReactorOrb(
 
             val ringRadius = baseRadius * (1.16f + activeBoost * 0.25f)
             drawCircle(
-                color = CrimsonPrimary.copy(alpha = if (phase == LiveVoicePhase.PAUSED) 0.18f else 0.42f),
+                color = CrimsonPrimary.copy(alpha = if (phase == LiveVoicePhase.PAUSED) 0.20f else 0.48f),
                 radius = ringRadius,
                 center = center,
                 style = Stroke(width = 1.2.dp.toPx()),
             )
+
+            // Precision machined titanium calibration ticks
+            for (tick in 0 until 24) {
+                val rad = (tick * 15.0) * (PI / 180.0)
+                val isCardinal = tick % 6 == 0
+                val inner = ringRadius + 3.dp.toPx()
+                val outer = ringRadius + if (isCardinal) 8.dp.toPx() else 5.dp.toPx()
+                drawLine(
+                    color = if (isCardinal) CrimsonHover.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.16f),
+                    start = Offset(center.x + inner * cos(rad).toFloat(), center.y + inner * sin(rad).toFloat()),
+                    end = Offset(center.x + outer * cos(rad).toFloat(), center.y + outer * sin(rad).toFloat()),
+                    strokeWidth = if (isCardinal) 1.6.dp.toPx() else 1.dp.toPx(),
+                )
+            }
 
             for (i in 0 until 4) {
                 val angleDeg = i * 90f + sweepAngle * 0.4f
@@ -820,7 +803,7 @@ private fun StudioSubBassReactorOrb(
                 val bx = center.x + ringRadius * cos(rad).toFloat()
                 val by = center.y + ringRadius * sin(rad).toFloat()
                 drawCircle(
-                    color = PlatinumText.copy(alpha = 0.9f),
+                    color = PlatinumText.copy(alpha = 0.92f),
                     radius = 2.dp.toPx(),
                     center = Offset(bx, by),
                 )
@@ -831,8 +814,8 @@ private fun StudioSubBassReactorOrb(
                     brush = Brush.sweepGradient(
                         colors = listOf(
                             CrimsonHover,
-                            PlatinumText.copy(alpha = 0.72f),
-                            CrimsonPrimary.copy(alpha = 0.55f),
+                            PlatinumText.copy(alpha = 0.78f),
+                            CrimsonPrimary.copy(alpha = 0.62f),
                             CrimsonDeep.copy(alpha = 0.35f),
                             CrimsonHover,
                         ),
@@ -840,7 +823,7 @@ private fun StudioSubBassReactorOrb(
                     ),
                     center = center,
                     radius = baseRadius * (1.06f + activeBoost * 0.3f),
-                    style = Stroke(width = 2.dp.toPx()),
+                    style = Stroke(width = 2.2.dp.toPx()),
                 )
             }
         }

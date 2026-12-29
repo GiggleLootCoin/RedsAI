@@ -33,6 +33,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
@@ -90,32 +91,51 @@ import com.example.domain.model.ProviderHealth
 import com.example.domain.model.ProviderStatus
 import com.example.domain.model.ReasoningMode
 import com.example.domain.model.UserPreferences
-import com.example.ui.components.StudioAtmosphericBackdrop
-import com.example.ui.components.StudioLaserDivider
-import com.example.ui.components.StudioLedBarStrip
-import com.example.ui.components.StudioSignalLed
-import com.example.ui.components.StudioSmartMicPill
 import com.example.ui.components.FormattedMessageText
+import com.example.ui.components.LuxuryBadge
+import com.example.ui.components.LuxuryChipShape
+import com.example.ui.components.LuxuryGlassCard
+import com.example.ui.components.LuxuryPrimaryButton
 import com.example.ui.components.OfflineLocalBanner
 import com.example.ui.components.ProviderStatusChip
 import com.example.ui.components.RedsAiEmblem
+import com.example.ui.components.StudioAtmosphericBackdrop
+import com.example.ui.components.StudioLaserDivider
+import com.example.ui.components.StudioSignalLed
+import com.example.ui.components.StudioSmartMicPill
 import com.example.ui.components.formatRelativeTimestamp
+import com.example.ui.components.luxuryChipBorder
+import com.example.ui.components.luxuryChipColors
+import com.example.ui.components.luxuryTextFieldColors
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
 import com.example.ui.theme.CrimsonHover
 import com.example.ui.theme.CrimsonPrimary
+import com.example.ui.theme.ErrorContainerBottom
 import com.example.ui.theme.ErrorContainerDark
 import com.example.ui.theme.ErrorCrimson
-import com.example.ui.theme.GraphiteDeep
+import com.example.ui.theme.ErrorTextTint
+import com.example.ui.theme.GlassSurfaceBottom
+import com.example.ui.theme.GlassSurfaceTop
 import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteHighest
 import com.example.ui.theme.GraphiteOutline
-import com.example.ui.theme.GraphiteOutlineStrong
-import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.HairlineBottom
 import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.ObsidianButtonMuted
+import com.example.ui.theme.ObsidianChrome
+import com.example.ui.theme.ObsidianChromeDock
+import com.example.ui.theme.ObsidianInputFocused
+import com.example.ui.theme.ObsidianSheet
 import com.example.ui.theme.PlatinumText
+import com.example.ui.theme.RubyGradientEnd
+import com.example.ui.theme.RubyGradientStart
+import com.example.ui.theme.SilverText
 import com.example.ui.theme.SteelText
+import com.example.ui.theme.TitaniumSpecularEdge
 import com.example.ui.theme.TitaniumSpecularTop
+import com.example.ui.theme.UserBubbleBottom
+import com.example.ui.theme.UserBubbleTop
 import com.example.ui.viewmodel.ChatUiState
 
 private val STARTER_PROMPTS = listOf(
@@ -193,26 +213,20 @@ fun ConversationScreen(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Studio Master Deck Header
+            // Frosted Flagship Header
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = GraphiteDeep.copy(alpha = 0.95f),
-                border = BorderStroke(
-                    width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(TitaniumSpecularTop, GraphiteOutline),
-                    ),
-                ),
-                shadowElevation = 6.dp,
+                color = ObsidianChrome,
+                shadowElevation = 4.dp,
             ) {
                 Column {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RedsAiEmblem(size = 38.dp, glow = true)
+                        RedsAiEmblem(size = 40.dp, glow = true)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -223,7 +237,7 @@ fun ConversationScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "${preferences.reasoningMode.label.uppercase()} · LOCAL VAULT",
+                                text = "${preferences.reasoningMode.label} · Local Vault",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = AshText,
                                 maxLines = 1,
@@ -239,38 +253,35 @@ fun ConversationScreen(
                         )
 
                         if (onOpenLiveChat != null) {
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Surface(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(50))
                                     .clickable(onClick = onOpenLiveChat)
                                     .testTag("live_chat_button"),
-                                color = CrimsonContainer,
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(
-                                    1.dp,
-                                    Brush.horizontalGradient(colors = listOf(CrimsonPrimary, CrimsonHover)),
-                                ),
+                                color = Color.Transparent,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
                                 shadowElevation = 4.dp,
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    modifier = Modifier
+                                        .background(Brush.verticalGradient(listOf(RubyGradientStart, CrimsonPrimary, RubyGradientEnd)))
+                                        .padding(horizontal = 13.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    StudioSignalLed(color = CrimsonHover, size = 6.dp)
-                                    Spacer(modifier = Modifier.width(5.dp))
                                     Icon(
                                         imageVector = Icons.Filled.GraphicEq,
                                         contentDescription = "Live Chat",
-                                        tint = PlatinumText,
+                                        tint = Color.White,
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Spacer(modifier = Modifier.width(5.dp))
                                     Text(
-                                        text = "Live Chat",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = PlatinumText,
+                                        text = "Live",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White,
                                     )
                                 }
                             }
@@ -283,12 +294,12 @@ fun ConversationScreen(
                             Icon(
                                 imageVector = Icons.Outlined.AddComment,
                                 contentDescription = stringResource(id = R.string.new_conversation),
-                                tint = PlatinumText,
-                                modifier = Modifier.size(22.dp),
+                                tint = SilverText,
+                                modifier = Modifier.size(21.dp),
                             )
                         }
                     }
-                    StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.75f))
+                    StudioLaserDivider()
                 }
             }
 
@@ -365,17 +376,16 @@ fun ConversationScreen(
                 }
             }
 
-            // Studio Console Fader / Composer Deck
+            // Floating Frosted Composer Dock
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = GraphiteDeep.copy(alpha = 0.96f),
-                border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                color = ObsidianChromeDock,
             ) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.45f))
+                    StudioLaserDivider()
                     Column(
                         modifier = Modifier
                             .widthIn(max = 820.dp)
@@ -394,24 +404,15 @@ fun ConversationScreen(
                                 FilterChip(
                                     selected = selected,
                                     onClick = { onSelectReasoningMode(mode) },
+                                    shape = LuxuryChipShape,
+                                    border = luxuryChipBorder(selected = selected),
                                     label = {
                                         Text(
                                             text = mode.label,
                                             style = MaterialTheme.typography.labelMedium,
                                         )
                                     },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = CrimsonContainer,
-                                        selectedLabelColor = PlatinumText,
-                                        containerColor = GraphiteSurface,
-                                        labelColor = AshText,
-                                    ),
-                                    border = FilterChipDefaults.filterChipBorder(
-                                        enabled = true,
-                                        selected = selected,
-                                        borderColor = GraphiteOutline,
-                                        selectedBorderColor = CrimsonPrimary,
-                                    ),
+                                    colors = luxuryChipColors(),
                                     modifier = Modifier.testTag("mode_chip_${mode.name.lowercase()}"),
                                 )
                             }
@@ -420,6 +421,8 @@ fun ConversationScreen(
                                 FilterChip(
                                     selected = autoRead,
                                     onClick = { onToggleAutoSpeak(!autoRead) },
+                                    shape = LuxuryChipShape,
+                                    border = luxuryChipBorder(selected = autoRead),
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
@@ -433,19 +436,7 @@ fun ConversationScreen(
                                             style = MaterialTheme.typography.labelMedium,
                                         )
                                     },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = CrimsonContainer,
-                                        selectedLabelColor = PlatinumText,
-                                        selectedLeadingIconColor = CrimsonHover,
-                                        containerColor = GraphiteSurface,
-                                        labelColor = AshText,
-                                    ),
-                                    border = FilterChipDefaults.filterChipBorder(
-                                        enabled = true,
-                                        selected = autoRead,
-                                        borderColor = GraphiteOutline,
-                                        selectedBorderColor = CrimsonPrimary,
-                                    ),
+                                    colors = luxuryChipColors(),
                                     modifier = Modifier.testTag("composer_auto_speak_chip"),
                                 )
                             }
@@ -453,6 +444,8 @@ fun ConversationScreen(
                                 FilterChip(
                                     selected = isWebSearchEnabled,
                                     onClick = onToggleWebSearch,
+                                    shape = LuxuryChipShape,
+                                    border = luxuryChipBorder(selected = isWebSearchEnabled),
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Outlined.Public,
@@ -466,35 +459,15 @@ fun ConversationScreen(
                                             style = MaterialTheme.typography.labelMedium,
                                         )
                                     },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = CrimsonContainer,
-                                        selectedLabelColor = PlatinumText,
-                                        selectedLeadingIconColor = CrimsonHover,
-                                        containerColor = GraphiteSurface,
-                                        labelColor = AshText,
-                                    ),
-                                    border = FilterChipDefaults.filterChipBorder(
-                                        enabled = true,
-                                        selected = isWebSearchEnabled,
-                                        borderColor = GraphiteOutline,
-                                        selectedBorderColor = CrimsonPrimary,
-                                    ),
+                                    colors = luxuryChipColors(),
                                     modifier = Modifier.testTag("composer_web_search_chip"),
                                 )
                             }
                             if (preferences.includeMemoryContext && (memoryCount > 0 || projectCount > 0)) {
-                                Surface(
-                                    color = GraphiteElevated,
-                                    shape = RoundedCornerShape(6.dp),
-                                    border = BorderStroke(1.dp, GraphiteOutlineStrong),
-                                ) {
-                                    Text(
-                                        text = "$memoryCount MEM // $projectCount PROJ",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = AshText,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    )
-                                }
+                                LuxuryBadge(
+                                    text = "$memoryCount memories · $projectCount projects",
+                                    accentColor = AshText,
+                                )
                             }
                         }
 
@@ -508,9 +481,9 @@ fun ConversationScreen(
                             ) {
                                 if (attachedPhotoUri != null) {
                                     Surface(
-                                        color = GraphiteElevated,
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.6f)),
+                                        color = ObsidianInputFocused,
+                                        shape = RoundedCornerShape(14.dp),
+                                        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.52f)),
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -523,10 +496,10 @@ fun ConversationScreen(
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
                                                     .size(34.dp)
-                                                    .clip(RoundedCornerShape(6.dp)),
+                                                    .clip(RoundedCornerShape(10.dp)),
                                             )
                                             Text(
-                                                text = "Photo ready to analyze",
+                                                text = "Photo attached",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = PlatinumText,
                                             )
@@ -546,18 +519,18 @@ fun ConversationScreen(
                                 }
                                 if (isDictating) {
                                     Surface(
-                                        color = CrimsonContainer.copy(alpha = 0.9f),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, CrimsonHover.copy(alpha = 0.7f)),
+                                        color = CrimsonContainer,
+                                        shape = RoundedCornerShape(50),
+                                        border = BorderStroke(1.dp, CrimsonHover.copy(alpha = 0.55f)),
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
                                             StudioSignalLed(color = CrimsonHover, pulse = true, size = 6.dp)
                                             Text(
-                                                text = dictationStatus.ifBlank { "Listening on working mic..." },
+                                                text = dictationStatus.ifBlank { "Listening on working mic…" },
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = PlatinumText,
                                                 maxLines = 1,
@@ -579,7 +552,7 @@ fun ConversationScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             if (onAttachPhoto != null) {
                                 IconButton(
@@ -605,9 +578,9 @@ fun ConversationScreen(
                                 placeholder = {
                                     Text(
                                         text = when {
-                                            attachedPhotoUri != null -> "Ask about this photo..."
-                                            isWebSearchEnabled -> "Ask anything with live web search..."
-                                            else -> "Think with Red's AI..."
+                                            attachedPhotoUri != null -> "Ask about this photo…"
+                                            isWebSearchEnabled -> "Ask anything with live web search…"
+                                            else -> "Message Red's AI…"
                                         },
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = SteelText,
@@ -633,16 +606,8 @@ fun ConversationScreen(
                                         }
                                     },
                                 ),
-                                shape = MaterialTheme.shapes.large,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedContainerColor = GraphiteElevated,
-                                    unfocusedContainerColor = GraphiteSurface,
-                                    focusedBorderColor = CrimsonPrimary,
-                                    unfocusedBorderColor = GraphiteOutline,
-                                    focusedTextColor = PlatinumText,
-                                    unfocusedTextColor = PlatinumText,
-                                    cursorColor = CrimsonPrimary,
-                                ),
+                                shape = RoundedCornerShape(24.dp),
+                                colors = luxuryTextFieldColors(),
                             )
 
                             if (onToggleDictation != null && !chatState.isStreaming) {
@@ -650,7 +615,7 @@ fun ConversationScreen(
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .size(48.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(50))
                                         .clickable {
                                             onToggleDictation { recognized ->
                                                 draftPrompt = if (draftPrompt.isBlank()) {
@@ -661,11 +626,11 @@ fun ConversationScreen(
                                             }
                                         }
                                         .testTag("chat_mic_button"),
-                                    color = if (isDictating) CrimsonContainer else GraphiteElevated,
-                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (isDictating) CrimsonContainer else ObsidianInputFocused,
+                                    shape = RoundedCornerShape(50),
                                     border = BorderStroke(
                                         1.dp,
-                                        if (isDictating) CrimsonHover else GraphiteOutlineStrong,
+                                        if (isDictating) CrimsonPrimary.copy(alpha = 0.85f) else TitaniumSpecularEdge,
                                     ),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -684,19 +649,19 @@ fun ConversationScreen(
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .size(48.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(50))
                                         .clickable(onClick = onStopStreaming)
                                         .testTag("stop_streaming_button"),
                                     color = GraphiteHighest,
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, CrimsonHover),
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.dp, CrimsonHover.copy(alpha = 0.75f)),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Outlined.StopCircle,
                                             contentDescription = "Stop generating",
                                             tint = CrimsonHover,
-                                            modifier = Modifier.size(24.dp),
+                                            modifier = Modifier.size(23.dp),
                                         )
                                     }
                                 }
@@ -706,26 +671,35 @@ fun ConversationScreen(
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .size(48.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(50))
                                         .clickable(enabled = canSend) {
                                             val toSend = draftPrompt
                                             draftPrompt = ""
                                             onSendMessage(toSend)
                                         }
                                         .testTag("send_message_button"),
-                                    color = if (canSend) CrimsonPrimary else GraphiteElevated,
-                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color.Transparent,
+                                    shape = RoundedCornerShape(50),
                                     border = BorderStroke(
                                         1.dp,
-                                        if (canSend) CrimsonHover else GraphiteOutlineStrong,
+                                        if (canSend) Color.White.copy(alpha = 0.22f) else TitaniumSpecularEdge,
                                     ),
                                 ) {
-                                    Box(contentAlignment = Alignment.Center) {
+                                    Box(
+                                        modifier = Modifier.background(
+                                            if (canSend) {
+                                                Brush.verticalGradient(listOf(RubyGradientStart, CrimsonPrimary, RubyGradientEnd))
+                                            } else {
+                                                Brush.verticalGradient(listOf(GraphiteElevated, GraphiteElevated))
+                                            },
+                                        ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Filled.Send,
                                             contentDescription = stringResource(id = R.string.send_message),
                                             tint = if (canSend) Color.White else SteelText,
-                                            modifier = Modifier.size(21.dp),
+                                            modifier = Modifier.size(20.dp),
                                         )
                                     }
                                 }
@@ -764,24 +738,24 @@ private fun WelcomeDialogueView(
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = GraphiteDeep,
-                shape = RoundedCornerShape(22.dp),
+                color = ObsidianSheet,
+                shape = RoundedCornerShape(28.dp),
                 border = BorderStroke(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
                         colors = listOf(
                             TitaniumSpecularTop,
-                            GraphiteOutlineStrong,
-                            CrimsonPrimary.copy(alpha = 0.55f),
+                            TitaniumSpecularEdge,
+                            HairlineBottom,
                         ),
                     ),
                 ),
-                shadowElevation = 14.dp,
+                shadowElevation = 16.dp,
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(228.dp),
+                        .height(244.dp),
                 ) {
                     AsyncImage(
                         model = R.drawable.img_hero_welcome,
@@ -797,8 +771,8 @@ private fun WelcomeDialogueView(
                             .background(
                                 Brush.verticalGradient(
                                     colors = listOf(
-                                        ObsidianBlack.copy(alpha = 0.35f),
-                                        ObsidianBlack.copy(alpha = 0.72f),
+                                        ObsidianBlack.copy(alpha = 0.28f),
+                                        ObsidianBlack.copy(alpha = 0.68f),
                                         ObsidianBlack.copy(alpha = 0.94f),
                                     ),
                                 ),
@@ -807,7 +781,7 @@ private fun WelcomeDialogueView(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(20.dp),
+                            .padding(22.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(
@@ -816,16 +790,27 @@ private fun WelcomeDialogueView(
                         ) {
                             RedsAiEmblem(size = 44.dp, glow = true)
                             Surface(
-                                color = CrimsonContainer.copy(alpha = 0.85f),
-                                shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(1.dp, CrimsonHover.copy(alpha = 0.65f)),
+                                color = ObsidianBlack.copy(alpha = 0.68f),
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.58f)),
                             ) {
-                                Text(
-                                    text = "RED'S AI STUDIO",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = PlatinumText,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(5.dp)
+                                            .clip(CircleShape)
+                                            .background(CrimsonHover),
+                                    )
+                                    Text(
+                                        text = "Personal AI Studio",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = PlatinumText,
+                                    )
+                                }
                             }
                         }
 
@@ -835,46 +820,47 @@ private fun WelcomeDialogueView(
                                 style = MaterialTheme.typography.displaySmall,
                                 color = PlatinumText,
                             )
-                            Spacer(modifier = Modifier.height(3.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Sharp reasoning, auto-detected voice mics, live web search & visual memory.",
+                                text = "Clear thinking, natural voice, live search & lasting memory.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AshText,
+                                color = SilverText.copy(alpha = 0.88f),
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                             ) {
                                 if (onOpenLiveChat != null) {
-                                    Button(
+                                    LuxuryPrimaryButton(
                                         onClick = onOpenLiveChat,
-                                        shape = RoundedCornerShape(10.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                                        border = BorderStroke(1.dp, CrimsonHover),
+                                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                                         modifier = Modifier.testTag("welcome_live_chat_button"),
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.GraphicEq,
                                             contentDescription = null,
+                                            tint = Color.White,
                                             modifier = Modifier.size(17.dp),
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Live Chat")
+                                        Text("Live Chat", color = Color.White, style = MaterialTheme.typography.labelLarge)
                                     }
                                 }
                                 if (onAttachPhotoClick != null) {
                                     Surface(
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .height(48.dp)
+                                            .clip(RoundedCornerShape(50))
                                             .clickable(onClick = onAttachPhotoClick),
-                                        color = GraphiteElevated.copy(alpha = 0.88f),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                                        color = ObsidianButtonMuted,
+                                        shape = RoundedCornerShape(50),
+                                        border = BorderStroke(1.dp, TitaniumSpecularEdge),
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                            modifier = Modifier.padding(horizontal = 15.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
@@ -884,7 +870,7 @@ private fun WelcomeDialogueView(
                                                 tint = CrimsonHover,
                                                 modifier = Modifier.size(17.dp),
                                             )
-                                            Text("Analyze Photo", style = MaterialTheme.typography.labelMedium, color = PlatinumText)
+                                            Text("Photo", style = MaterialTheme.typography.labelLarge, color = PlatinumText)
                                         }
                                     }
                                 }
@@ -892,14 +878,15 @@ private fun WelcomeDialogueView(
                                     Surface(
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .height(48.dp)
+                                            .clip(RoundedCornerShape(50))
                                             .clickable(onClick = onEnableWebSearchClick),
-                                        color = GraphiteElevated.copy(alpha = 0.88f),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                                        color = ObsidianButtonMuted,
+                                        shape = RoundedCornerShape(50),
+                                        border = BorderStroke(1.dp, TitaniumSpecularEdge),
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                            modifier = Modifier.padding(horizontal = 15.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
@@ -909,96 +896,97 @@ private fun WelcomeDialogueView(
                                                 tint = CrimsonHover,
                                                 modifier = Modifier.size(17.dp),
                                             )
-                                            Text("Web Search", style = MaterialTheme.typography.labelMedium, color = PlatinumText)
+                                            Text("Web Search", style = MaterialTheme.typography.labelLarge, color = PlatinumText)
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                    StudioLaserDivider(
-                        accentColor = CrimsonPrimary.copy(alpha = 0.82f),
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
                 }
             }
         }
 
         item {
-            Surface(
+            LuxuryGlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                color = GraphiteSurface.copy(alpha = 0.94f),
-                shape = MaterialTheme.shapes.large,
-                border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                contentPadding = PaddingValues(18.dp),
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CrimsonContainer),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Outlined.Psychology,
-                                contentDescription = null,
-                                tint = CrimsonHover,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Active Posture: ${preferences.reasoningMode.label}",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = PlatinumText,
-                            )
-                        }
-                        StudioLedBarStrip(activeSegments = 4, totalSegments = 5)
+                        Icon(
+                            imageVector = Icons.Outlined.Psychology,
+                            contentDescription = null,
+                            tint = CrimsonHover,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "${preferences.reasoningMode.subtitle}. $memoryCount saved memories and $projectCount local projects indexed on device.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AshText,
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${preferences.reasoningMode.label} Mode",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = PlatinumText,
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "${preferences.reasoningMode.subtitle}. $memoryCount memories and $projectCount projects saved locally.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AshText,
+                        )
+                    }
                 }
             }
         }
 
         item {
             Text(
-                text = "SIGNAL COMMAND PADS",
-                style = MaterialTheme.typography.labelMedium,
-                color = SteelText,
-                modifier = Modifier.fillMaxWidth(),
+                text = "Try asking",
+                style = MaterialTheme.typography.labelLarge,
+                color = AshText,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
             )
         }
 
         items(STARTER_PROMPTS) { prompt ->
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable { onSelectStarterPrompt(prompt) },
-                color = GraphiteSurface.copy(alpha = 0.92f),
-                shape = MaterialTheme.shapes.medium,
-                border = BorderStroke(1.dp, GraphiteOutlineStrong),
+            LuxuryGlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                onClick = { onSelectStarterPrompt(prompt) },
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(3.dp)
-                            .height(22.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(CrimsonPrimary),
+                            .size(6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(CrimsonHover),
                     )
                     Text(
                         text = prompt,
                         style = MaterialTheme.typography.bodyMedium,
                         color = PlatinumText,
                         modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                        contentDescription = null,
+                        tint = SteelText,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
@@ -1016,6 +1004,23 @@ private fun MessageItemRow(
     onSendToEdge: (() -> Unit)? = null,
 ) {
     val isUser = message.role == MessageRole.USER
+    val bubbleShape = if (isUser) {
+        RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 6.dp)
+    } else {
+        RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 6.dp, bottomEnd = 22.dp)
+    }
+    val bubbleBrush = when {
+        message.isError -> Brush.verticalGradient(listOf(ErrorContainerDark, ErrorContainerBottom))
+        isUser -> Brush.verticalGradient(listOf(UserBubbleTop, UserBubbleBottom))
+        else -> Brush.verticalGradient(listOf(GlassSurfaceTop, GlassSurfaceBottom))
+    }
+    val bubbleBorder = when {
+        isPlayingAudio -> Brush.verticalGradient(listOf(CrimsonHover, CrimsonPrimary.copy(alpha = 0.45f)))
+        message.isError -> Brush.verticalGradient(listOf(ErrorCrimson.copy(alpha = 0.68f), ErrorCrimson.copy(alpha = 0.22f)))
+        isUser -> Brush.verticalGradient(listOf(CrimsonPrimary.copy(alpha = 0.56f), CrimsonPrimary.copy(alpha = 0.16f)))
+        else -> Brush.verticalGradient(listOf(TitaniumSpecularTop, TitaniumSpecularEdge, HairlineBottom))
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
@@ -1023,42 +1028,26 @@ private fun MessageItemRow(
         Surface(
             modifier = Modifier
                 .widthIn(max = 680.dp)
-                .then(if (isUser) Modifier.padding(start = 36.dp) else Modifier.padding(end = 16.dp)),
-            color = when {
-                message.isError -> ErrorContainerDark
-                isUser -> GraphiteElevated
-                else -> GraphiteSurface
-            },
-            shape = MaterialTheme.shapes.large,
-            border = BorderStroke(
-                width = 1.dp,
-                color = when {
-                    isPlayingAudio -> CrimsonHover
-                    message.isError -> ErrorCrimson.copy(alpha = 0.65f)
-                    isUser -> CrimsonPrimary.copy(alpha = 0.55f)
-                    else -> GraphiteOutlineStrong
-                },
-            ),
+                .then(if (isUser) Modifier.padding(start = 40.dp) else Modifier.padding(end = 16.dp)),
+            color = Color.Transparent,
+            shape = bubbleShape,
+            border = BorderStroke(width = 1.dp, brush = bubbleBorder),
         ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(
+                modifier = Modifier
+                    .background(bubbleBrush)
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = if (isUser) "YOU // INPUT" else "RED'S AI // ${message.reasoningMode.label.uppercase()}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isUser) CrimsonHover else AshText,
-                        )
-                        if (isPlayingAudio) {
-                            StudioLedBarStrip(activeSegments = 4, totalSegments = 4)
-                        }
-                    }
+                    Text(
+                        text = if (isUser) "You" else "Red's AI · ${message.reasoningMode.label}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isUser) CrimsonHover else AshText,
+                    )
                     Text(
                         text = formatRelativeTimestamp(message.createdAt),
                         style = MaterialTheme.typography.labelSmall,
@@ -1070,7 +1059,7 @@ private fun MessageItemRow(
 
                 FormattedMessageText(
                     text = message.content,
-                    color = if (message.isError) Color(0xFFFFD4D4) else PlatinumText,
+                    color = if (message.isError) ErrorTextTint else PlatinumText,
                 )
 
                 if (!isUser) {
@@ -1086,7 +1075,7 @@ private fun MessageItemRow(
                             }
                             if (message.providerAdapterId == "fallback-tier") {
                                 if (isNotEmpty()) append(" · ")
-                                append("Fallback tier")
+                                append("Fallback")
                             }
                         }
                         Text(
@@ -1168,46 +1157,42 @@ private fun StreamingAssistantBubble(
     streamingText: String,
     mode: ReasoningMode,
 ) {
-    Surface(
+    LuxuryGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(end = 16.dp),
-        color = GraphiteSurface,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.6f)),
+        highlighted = true,
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 6.dp, bottomEnd = 22.dp),
+        contentPadding = PaddingValues(16.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    color = CrimsonPrimary,
-                    strokeWidth = 2.dp,
-                )
-                Text(
-                    text = "RED'S AI // ${mode.label.uppercase()}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = CrimsonHover,
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                StudioLedBarStrip(activeSegments = 4, totalSegments = 4)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            AnimatedVisibility(visible = streamingText.isBlank()) {
-                Text(
-                    text = "Synthesizing response...",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AshText,
-                )
-            }
-            if (streamingText.isNotBlank()) {
-                FormattedMessageText(
-                    text = streamingText,
-                    color = PlatinumText,
-                )
-            }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                color = CrimsonHover,
+                strokeWidth = 2.dp,
+            )
+            Text(
+                text = "Red's AI · ${mode.label}",
+                style = MaterialTheme.typography.labelSmall,
+                color = CrimsonHover,
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        AnimatedVisibility(visible = streamingText.isBlank()) {
+            Text(
+                text = "Thinking…",
+                style = MaterialTheme.typography.bodyMedium,
+                color = AshText,
+            )
+        }
+        if (streamingText.isNotBlank()) {
+            FormattedMessageText(
+                text = streamingText,
+                color = PlatinumText,
+            )
         }
     }
 }

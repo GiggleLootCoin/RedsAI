@@ -69,10 +69,20 @@ import com.example.domain.model.ReasoningMode
 import com.example.domain.model.ResponseTone
 import com.example.domain.model.SyncSummary
 import com.example.domain.model.UserPreferences
-import com.example.ui.components.StudioSignalLed
-import com.example.ui.components.StudioAtmosphericBackdrop
+import com.example.ui.components.LuxuryBadge
+import com.example.ui.components.LuxuryChipShape
+import com.example.ui.components.LuxuryDialogShape
+import com.example.ui.components.LuxuryGlassCard
+import com.example.ui.components.LuxuryInputShape
+import com.example.ui.components.LuxuryPrimaryButton
+import com.example.ui.components.LuxurySecondaryButton
 import com.example.ui.components.SectionHeaderCard
+import com.example.ui.components.StudioAtmosphericBackdrop
+import com.example.ui.components.StudioSignalLed
 import com.example.ui.components.formatRelativeTimestamp
+import com.example.ui.components.luxuryChipBorder
+import com.example.ui.components.luxuryChipColors
+import com.example.ui.components.luxuryTextFieldColors
 import com.example.ui.theme.AmberStatus
 import com.example.ui.theme.AshText
 import com.example.ui.theme.CrimsonContainer
@@ -82,10 +92,11 @@ import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.ErrorCrimson
 import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
-import com.example.ui.theme.GraphiteOutlineStrong
-import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.ObsidianCardSubtle
+import com.example.ui.theme.ObsidianDialog
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
+import com.example.ui.theme.TitaniumSpecularEdge
 
 @Composable
 fun SettingsScreen(
@@ -149,9 +160,10 @@ fun SettingsScreen(
                     subtitle = "Personality calibration, provider abstraction, local data ownership & optional sync",
                     trailing = if (onReplayLoadingScreen != null) {
                         {
-                            OutlinedButton(
+                            LuxurySecondaryButton(
                                 onClick = onReplayLoadingScreen,
-                                border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.6f)),
+                                accentBorder = CrimsonHover.copy(alpha = 0.4f),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 modifier = Modifier.testTag("replay_loading_screen_button"),
                             ) {
                                 Text("Replay Intro", color = PlatinumText)
@@ -167,7 +179,7 @@ fun SettingsScreen(
             item {
                 SettingsGroupCard(title = "Personality & Reasoning") {
                     Text("Default Reasoning Mode", style = MaterialTheme.typography.labelLarge, color = PlatinumText)
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -177,18 +189,17 @@ fun SettingsScreen(
                             FilterChip(
                                 selected = selected,
                                 onClick = { onSetReasoningMode(mode) },
+                                shape = LuxuryChipShape,
+                                border = luxuryChipBorder(selected = selected),
                                 label = { Text(mode.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                ),
+                                colors = luxuryChipColors(),
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     Text("Conversational Tone", style = MaterialTheme.typography.labelLarge, color = PlatinumText)
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -198,11 +209,10 @@ fun SettingsScreen(
                             FilterChip(
                                 selected = selected,
                                 onClick = { onSetResponseTone(tone) },
+                                shape = LuxuryChipShape,
+                                border = luxuryChipBorder(selected = selected),
                                 label = { Text(tone.label) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                ),
+                                colors = luxuryChipColors(),
                             )
                         }
                     }
@@ -242,10 +252,10 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Button(
+                            LuxuryPrimaryButton(
                                 onClick = { onScanWorkingMic?.invoke() },
                                 enabled = !smartMicState.isScanning,
-                                colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
+                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                                 modifier = Modifier.testTag("scan_working_mic_button"),
                             ) {
                                 if (smartMicState.isScanning) {
@@ -255,17 +265,16 @@ fun SettingsScreen(
                                         strokeWidth = 2.dp,
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Scanning...")
+                                    Text("Scanning…", color = Color.White, style = MaterialTheme.typography.labelLarge)
                                 } else {
-                                    Icon(Icons.Outlined.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Scan & Pick Working Mic")
+                                    Text("Scan & Pick Mic", color = Color.White, style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                             if (smartMicState.manualOverrideId != null && onSelectManualMic != null) {
-                                OutlinedButton(
+                                LuxurySecondaryButton(
                                     onClick = { onSelectManualMic(null) },
-                                    border = BorderStroke(1.dp, GraphiteOutlineStrong),
                                     modifier = Modifier.testTag("auto_mic_mode_button"),
                                 ) {
                                     Text("Auto", color = PlatinumText)
@@ -273,8 +282,8 @@ fun SettingsScreen(
                             }
                         }
                         if (smartMicState.candidates.isNotEmpty()) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 smartMicState.candidates.forEach { mic ->
                                     val healthColor = when (mic.status) {
                                         MicHealthStatus.WORKING -> EmeraldStatus
@@ -286,21 +295,21 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .minimumInteractiveComponentSize()
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(RoundedCornerShape(16.dp))
                                             .clickable(enabled = onSelectManualMic != null) {
                                                 onSelectManualMic?.invoke(mic.id)
                                             },
-                                        color = if (mic.isSelected) CrimsonContainer.copy(alpha = 0.35f) else GraphiteElevated,
-                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (mic.isSelected) CrimsonContainer.copy(alpha = 0.58f) else ObsidianCardSubtle,
+                                        shape = RoundedCornerShape(16.dp),
                                         border = BorderStroke(
                                             1.dp,
-                                            if (mic.isSelected) CrimsonHover else GraphiteOutline,
+                                            if (mic.isSelected) CrimsonPrimary.copy(alpha = 0.72f) else TitaniumSpecularEdge,
                                         ),
                                     ) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                .padding(horizontal = 14.dp, vertical = 12.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         ) {
@@ -317,16 +326,12 @@ fun SettingsScreen(
                                                     String.format(java.util.Locale.US, "Signal %.0f dB", mic.rmsDb)
                                                 }
                                                 Text(
-                                                    text = if (mic.isSelected) "ACTIVE · $dbText" else dbText,
+                                                    text = if (mic.isSelected) "Active · $dbText" else dbText,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = if (mic.isSelected) CrimsonHover else AshText,
                                                 )
                                             }
-                                            Text(
-                                                text = mic.status.label,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = healthColor,
-                                            )
+                                            LuxuryBadge(text = mic.status.label, accentColor = healthColor)
                                         }
                                     }
                                 }
@@ -353,7 +358,7 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AshText,
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -365,17 +370,16 @@ fun SettingsScreen(
                                     FilterChip(
                                         selected = isSelected,
                                         onClick = { onSelectVoicePersona(persona) },
+                                        shape = LuxuryChipShape,
+                                        border = luxuryChipBorder(selected = isSelected),
                                         label = { Text(persona.label) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = CrimsonContainer,
-                                            selectedLabelColor = PlatinumText,
-                                        ),
+                                        colors = luxuryChipColors(),
                                         modifier = Modifier.testTag("settings_voice_${persona.name.lowercase()}"),
                                     )
                                 }
                             }
                             if (onSetCustomVoiceId != null) {
-                                Spacer(modifier = Modifier.height(10.dp))
+                                Spacer(modifier = Modifier.height(14.dp))
                                 var customVoiceDraft by remember(preferences.customVoiceId) {
                                     mutableStateOf(preferences.customVoiceId)
                                 }
@@ -385,16 +389,18 @@ fun SettingsScreen(
                                     color = PlatinumText,
                                 )
                                 Text(
-                                    text = "Paste a custom voice ID (voice_... or voicekey_...) to respond in your replicated voice. Leave blank to use ${selectedVoice.voiceId}.",
+                                    text = "Paste a custom voice ID (voice_… or voicekey_…) to respond in your replicated voice. Leave blank to use ${selectedVoice.voiceId}.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = AshText,
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 OutlinedTextField(
                                     value = customVoiceDraft,
                                     onValueChange = { customVoiceDraft = it },
                                     singleLine = true,
-                                    placeholder = { Text("voice_...", color = SteelText) },
+                                    shape = LuxuryInputShape,
+                                    colors = luxuryTextFieldColors(),
+                                    placeholder = { Text("voice_…", color = SteelText) },
                                     trailingIcon = if (customVoiceDraft.isNotEmpty()) {
                                         {
                                             IconButton(
@@ -419,31 +425,30 @@ fun SettingsScreen(
                                         .testTag("custom_voice_id_input"),
                                 )
                                 if (customVoiceDraft.trim() != preferences.customVoiceId.trim()) {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Button(
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    LuxuryPrimaryButton(
                                         onClick = { onSetCustomVoiceId(customVoiceDraft.trim()) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
                                         modifier = Modifier.testTag("save_custom_voice_id_button"),
                                     ) {
-                                        Text("Apply Voice ID")
+                                        Text("Apply Voice ID", color = Color.White, style = MaterialTheme.typography.labelLarge)
                                     }
                                 }
                             }
                             if (onPreviewVoicePersona != null) {
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
                                 val previewLabel = preferences.customVoiceId.trim()
                                     .takeIf { it.isNotEmpty() }
                                     ?.let { "Custom Voice" }
                                     ?: selectedVoice.voiceId
-                                OutlinedButton(
+                                LuxurySecondaryButton(
                                     onClick = { onPreviewVoicePersona(selectedVoice) },
-                                    border = BorderStroke(1.dp, if (isPreviewing) CrimsonPrimary else GraphiteOutline),
+                                    accentBorder = if (isPreviewing) CrimsonHover.copy(alpha = 0.65f) else null,
                                     modifier = Modifier.testTag("preview_voice_button"),
                                 ) {
                                     Icon(
                                         imageVector = if (isPreviewing) Icons.Outlined.Stop else Icons.Outlined.VolumeUp,
                                         contentDescription = if (isPreviewing) "Stop voice preview" else "Preview selected voice",
-                                        tint = if (isPreviewing) CrimsonPrimary else PlatinumText,
+                                        tint = if (isPreviewing) CrimsonHover else PlatinumText,
                                         modifier = Modifier.size(18.dp),
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -453,7 +458,7 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                         }
                         if (onSetAutoSpeakResponses != null) {
                             SettingSwitchRow(
@@ -483,10 +488,9 @@ fun SettingsScreen(
                                 onCheckedChange = onSetHapticsEnabled,
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        OutlinedButton(
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LuxurySecondaryButton(
                             onClick = { com.example.core.audio.RedsSoundEngine.playComplete() },
-                            border = BorderStroke(1.dp, GraphiteOutline),
                             modifier = Modifier.testTag("test_sound_chime_button"),
                         ) {
                             Text("Preview Sound Chime", color = PlatinumText)
@@ -513,10 +517,9 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     if (!syncSummary.isSignedIn) {
-                        Button(
+                        LuxuryPrimaryButton(
                             onClick = onSignInClick,
                             enabled = !isAuthLoading,
-                            colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
                             modifier = Modifier.testTag("google_sign_in_button"),
                         ) {
                             if (isAuthLoading) {
@@ -527,7 +530,7 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                             }
-                            Text(stringResource(id = R.string.sign_in_google))
+                            Text(stringResource(id = R.string.sign_in_google), color = Color.White, style = MaterialTheme.typography.labelLarge)
                         }
                     } else {
                         Row(
@@ -547,9 +550,8 @@ fun SettingsScreen(
                                     color = AshText,
                                 )
                             }
-                            OutlinedButton(
+                            LuxurySecondaryButton(
                                 onClick = onSignOutClick,
-                                border = BorderStroke(1.dp, GraphiteOutline),
                                 modifier = Modifier.testTag("google_sign_out_button"),
                             ) {
                                 Text(stringResource(id = R.string.sign_out), color = PlatinumText)
@@ -588,12 +590,12 @@ fun SettingsScreen(
                     )
 
                     if (syncSummary.isSignedIn) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
+                            LuxuryPrimaryButton(
                                 onClick = onSyncNow,
                                 enabled = preferences.cloudSyncEnabled && !syncSummary.isSyncing,
-                                colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
+                                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                                 modifier = Modifier.testTag("sync_now_button"),
                             ) {
                                 if (syncSummary.isSyncing) {
@@ -603,16 +605,16 @@ fun SettingsScreen(
                                         strokeWidth = 2.dp,
                                     )
                                 } else {
-                                    Icon(Icons.Outlined.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.CloudSync, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                 }
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Sync Now")
+                                Text("Sync Now", color = Color.White, style = MaterialTheme.typography.labelLarge)
                             }
-                            OutlinedButton(
+                            LuxurySecondaryButton(
                                 onClick = { confirmDeleteCloud = true },
-                                border = BorderStroke(1.dp, ErrorCrimson.copy(alpha = 0.5f)),
+                                accentBorder = ErrorCrimson.copy(alpha = 0.45f),
                             ) {
-                                Text("Delete Cloud Data", color = ErrorCrimson)
+                                Text("Delete Cloud", color = ErrorCrimson)
                             }
                         }
                     }
@@ -622,7 +624,7 @@ fun SettingsScreen(
             // 3. AI Provider Abstraction & Monitoring
             item {
                 SettingsGroupCard(
-                    title = "AI Provider Abstraction & Health",
+                    title = "AI Providers & Health",
                     headerAction = {
                         IconButton(onClick = onRefreshDiagnostics) {
                             Icon(Icons.Outlined.Refresh, contentDescription = "Refresh provider health", tint = AshText)
@@ -630,7 +632,7 @@ fun SettingsScreen(
                     },
                 ) {
                     Text("Provider Selection Policy", style = MaterialTheme.typography.labelLarge, color = PlatinumText)
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -640,16 +642,15 @@ fun SettingsScreen(
                             FilterChip(
                                 selected = selected,
                                 onClick = { onSetProviderSelectionMode(mode) },
+                                shape = LuxuryChipShape,
+                                border = luxuryChipBorder(selected = selected),
                                 label = { Text(mode.label, style = MaterialTheme.typography.labelSmall) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonContainer,
-                                    selectedLabelColor = PlatinumText,
-                                ),
+                                colors = luxuryChipColors(),
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         providerStatuses.forEach { status ->
                             val dotColor = when (status.health) {
@@ -660,20 +661,20 @@ fun SettingsScreen(
                             }
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                color = GraphiteElevated,
-                                shape = MaterialTheme.shapes.medium,
-                                border = BorderStroke(1.dp, GraphiteOutline),
+                                color = ObsidianCardSubtle,
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, TitaniumSpecularEdge),
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(14.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     StudioSignalLed(
                                         color = dotColor,
                                         pulse = status.health == ProviderHealth.READY || status.health == ProviderHealth.DEGRADED,
-                                        size = 8.dp,
+                                        size = 7.dp,
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = status.capability.label,
@@ -686,11 +687,7 @@ fun SettingsScreen(
                                             color = AshText,
                                         )
                                     }
-                                    Text(
-                                        text = status.health.label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = dotColor,
-                                    )
+                                    LuxuryBadge(text = status.health.label, accentColor = dotColor)
                                 }
                             }
                         }
@@ -700,22 +697,22 @@ fun SettingsScreen(
 
             // 4. Device Capability Detection
             item {
-                SettingsGroupCard(title = "Device Capability Detection") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SettingsGroupCard(title = "Device Capabilities") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         deviceCapabilities.forEach { cap ->
+                            val capColor = if (cap.permissionOrReady) EmeraldStatus else SteelText
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                                     Text(cap.name, style = MaterialTheme.typography.bodyMedium, color = PlatinumText)
                                     Text(cap.detail, style = MaterialTheme.typography.bodySmall, color = AshText)
                                 }
-                                Text(
+                                LuxuryBadge(
                                     text = if (cap.permissionOrReady) "Ready" else if (cap.hardwareAvailable) "Standby" else "Absent",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (cap.permissionOrReady) EmeraldStatus else SteelText,
+                                    accentColor = capColor,
                                 )
                             }
                         }
@@ -725,25 +722,24 @@ fun SettingsScreen(
 
             // 5. Local Data Export & Deletion
             item {
-                SettingsGroupCard(title = "Local Data Portability & Control") {
+                SettingsGroupCard(title = "Data Portability & Control") {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
+                        LuxurySecondaryButton(
                             onClick = onExportAllData,
-                            border = BorderStroke(1.dp, GraphiteOutline),
                             modifier = Modifier.testTag("export_data_button"),
                         ) {
                             Icon(Icons.Outlined.Download, contentDescription = null, tint = PlatinumText, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Export JSON", color = PlatinumText)
                         }
-                        OutlinedButton(
+                        LuxurySecondaryButton(
                             onClick = { confirmDeleteLocal = true },
-                            border = BorderStroke(1.dp, ErrorCrimson.copy(alpha = 0.5f)),
+                            accentBorder = ErrorCrimson.copy(alpha = 0.45f),
                             modifier = Modifier.testTag("delete_local_data_button"),
                         ) {
                             Icon(Icons.Outlined.DeleteForever, contentDescription = null, tint = ErrorCrimson, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Clear Local Data", color = ErrorCrimson)
+                            Text("Clear Data", color = ErrorCrimson)
                         }
                     }
                 }
@@ -756,17 +752,18 @@ fun SettingsScreen(
     if (confirmDeleteLocal) {
         AlertDialog(
             onDismissRequest = { confirmDeleteLocal = false },
-            containerColor = GraphiteElevated,
-            title = { Text("Delete All Local Data?", color = PlatinumText) },
+            containerColor = ObsidianDialog,
+            shape = LuxuryDialogShape,
+            title = { Text("Delete All Local Data?", color = PlatinumText, style = MaterialTheme.typography.titleLarge) },
             text = { Text("This removes all local conversations, memories, projects, and visual observations from this device.", color = AshText) },
             confirmButton = {
-                Button(
+                LuxuryPrimaryButton(
                     onClick = {
                         onDeleteAllLocalData()
                         confirmDeleteLocal = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                ) { Text("Delete All") }
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                ) { Text("Delete All", color = Color.White, style = MaterialTheme.typography.labelLarge) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDeleteLocal = false }) { Text("Cancel", color = AshText) }
@@ -777,17 +774,18 @@ fun SettingsScreen(
     if (confirmDeleteCloud) {
         AlertDialog(
             onDismissRequest = { confirmDeleteCloud = false },
-            containerColor = GraphiteElevated,
-            title = { Text("Delete Cloud Backup?", color = PlatinumText) },
+            containerColor = ObsidianDialog,
+            shape = LuxuryDialogShape,
+            title = { Text("Delete Cloud Backup?", color = PlatinumText, style = MaterialTheme.typography.titleLarge) },
             text = { Text("This deletes your synced data from the cloud while preserving your local database on this device.", color = AshText) },
             confirmButton = {
-                Button(
+                LuxuryPrimaryButton(
                     onClick = {
                         onDeleteCloudBackup()
                         confirmDeleteCloud = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                ) { Text("Delete Cloud Backup") }
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                ) { Text("Delete Cloud", color = Color.White, style = MaterialTheme.typography.labelLarge) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDeleteCloud = false }) { Text("Cancel", color = AshText) }
@@ -802,30 +800,26 @@ private fun SettingsGroupCard(
     headerAction: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Surface(
+    LuxuryGlassCard(
         modifier = Modifier.fillMaxWidth(),
-        color = GraphiteSurface.copy(alpha = 0.94f),
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, GraphiteOutlineStrong),
+        contentPadding = PaddingValues(18.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = PlatinumText,
-                )
-                if (headerAction != null) {
-                    headerAction()
-                }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = PlatinumText,
+            )
+            if (headerAction != null) {
+                headerAction()
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            content()
         }
+        Spacer(modifier = Modifier.height(12.dp))
+        content()
     }
 }
 

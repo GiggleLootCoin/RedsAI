@@ -64,18 +64,20 @@ import com.example.ui.theme.CrimsonPrimary
 import com.example.ui.theme.EmeraldStatus
 import com.example.ui.theme.GraphiteDeep
 import com.example.ui.theme.GraphiteOutline
-import com.example.ui.theme.GraphiteOutlineStrong
+import com.example.ui.theme.HairlineBottom
 import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.ObsidianChip
 import com.example.ui.theme.PlatinumText
+import com.example.ui.theme.SilverText
+import com.example.ui.theme.TitaniumSpecularEdge
 import com.example.ui.theme.TitaniumSpecularTop
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * High-resolution luxury obsidian & crimson architectural backdrop.
- * Uses Coil AsyncImage to decode bundled artwork off the UI thread while maintaining
- * crisp foreground contrast on every screen.
+ * Refined deep obsidian & ambient ruby backdrop for every screen.
+ * Balances subtle editorial depth with crystal-clear foreground legibility.
  */
 @Composable
 fun StudioAtmosphericBackdrop(
@@ -83,7 +85,7 @@ fun StudioAtmosphericBackdrop(
     intensity: Float = 1f,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val safeIntensity = intensity.coerceIn(0.25f, 1.5f)
+    val safeIntensity = intensity.coerceIn(0.25f, 1.4f)
     val previewPainter = if (LocalInspectionMode.current) {
         painterResource(R.drawable.img_studio_backdrop)
     } else {
@@ -101,30 +103,43 @@ fun StudioAtmosphericBackdrop(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
-                .alpha((0.58f * safeIntensity).coerceIn(0.32f, 0.85f)),
+                .alpha((0.26f * safeIntensity).coerceIn(0.14f, 0.36f)),
         )
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .drawBehind {
-                    // Subtle obsidian contrast scrim + soft top/bottom crimson depth
+                    // Pure smoked carbon vertical vignette (neutralizes dusty backdrop tints)
                     drawRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                ObsidianBlack.copy(alpha = 0.56f),
-                                ObsidianBlack.copy(alpha = 0.42f),
-                                ObsidianBlack.copy(alpha = 0.72f),
+                                ObsidianBlack.copy(alpha = 0.80f),
+                                ObsidianBlack.copy(alpha = 0.76f),
+                                ObsidianBlack.copy(alpha = 0.94f),
                             ),
                         ),
                     )
+                    // Focused top-right pure cinema-red ambient bloom
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                CrimsonDeep.copy(alpha = 0.16f * safeIntensity),
+                                CrimsonPrimary.copy(alpha = 0.16f * safeIntensity),
+                                CrimsonDeep.copy(alpha = 0.08f * safeIntensity),
                                 Color.Transparent,
                             ),
-                            center = Offset(size.width * 0.85f, size.height * 0.08f),
-                            radius = size.maxDimension * 0.6f,
+                            center = Offset(size.width * 0.90f, size.height * 0.05f),
+                            radius = size.maxDimension * 0.54f,
+                        ),
+                    )
+                    // Subtle bottom-left brushed-gunmetal depth
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF1A1A1E).copy(alpha = 0.28f * safeIntensity),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.10f, size.height * 0.90f),
+                            radius = size.maxDimension * 0.50f,
                         ),
                     )
                 },
@@ -134,8 +149,8 @@ fun StudioAtmosphericBackdrop(
 }
 
 /**
- * Luxury photography hero banner card used on major destinations
- * (Memory Vault, Motion Studio, History, and Chat welcome).
+ * Editorial flagship hero artwork banner with soft scrim, frosted pill badge,
+ * and specular top hairline border.
  */
 @Composable
 fun StudioHeroArtworkBanner(
@@ -144,25 +159,25 @@ fun StudioHeroArtworkBanner(
     subtitle: String,
     modifier: Modifier = Modifier,
     badgeLabel: String? = null,
-    height: Dp = 128.dp,
+    height: Dp = 132.dp,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val previewPainter = if (LocalInspectionMode.current) painterResource(artworkRes) else null
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = GraphiteDeep,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(24.dp),
         border = BorderStroke(
             width = 1.dp,
             brush = Brush.verticalGradient(
                 colors = listOf(
                     TitaniumSpecularTop,
-                    GraphiteOutlineStrong,
-                    CrimsonPrimary.copy(alpha = 0.42f),
+                    TitaniumSpecularEdge,
+                    HairlineBottom,
                 ),
             ),
         ),
-        shadowElevation = 10.dp,
+        shadowElevation = 12.dp,
     ) {
         Box(
             modifier = Modifier
@@ -177,16 +192,28 @@ fun StudioHeroArtworkBanner(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
-            // Left-heavy dark editorial scrim so display text stays crystal legible
+            // Multi-stop cinematic dark scrim for high legibility
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                ObsidianBlack.copy(alpha = 0.90f),
-                                ObsidianBlack.copy(alpha = 0.68f),
-                                ObsidianBlack.copy(alpha = 0.25f),
+                                ObsidianBlack.copy(alpha = 0.92f),
+                                ObsidianBlack.copy(alpha = 0.72f),
+                                ObsidianBlack.copy(alpha = 0.30f),
+                            ),
+                        ),
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                ObsidianBlack.copy(alpha = 0.38f),
                             ),
                         ),
                     ),
@@ -194,37 +221,50 @@ fun StudioHeroArtworkBanner(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     if (!badgeLabel.isNullOrBlank()) {
                         Surface(
-                            color = CrimsonContainer.copy(alpha = 0.85f),
-                            shape = RoundedCornerShape(6.dp),
-                            border = BorderStroke(1.dp, CrimsonHover.copy(alpha = 0.6f)),
+                            color = ObsidianBlack.copy(alpha = 0.66f),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.55f)),
                         ) {
-                            Text(
-                                text = badgeLabel.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = PlatinumText,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(5.dp)
+                                        .clip(CircleShape)
+                                        .background(CrimsonHover),
+                                )
+                                Text(
+                                    text = badgeLabel.replaceFirstChar { it.uppercase() }
+                                        .lowercase()
+                                        .replaceFirstChar { it.uppercase() },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = PlatinumText,
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = PlatinumText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = AshText,
+                        color = SilverText.copy(alpha = 0.86f),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -234,16 +274,12 @@ fun StudioHeroArtworkBanner(
                     trailing()
                 }
             }
-            StudioLaserDivider(
-                accentColor = CrimsonPrimary.copy(alpha = 0.72f),
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
         }
     }
 }
 
 /**
- * Compact status pill displaying the automatically detected working microphone.
+ * Refined frosted pill displaying the automatically detected working microphone.
  */
 @Composable
 fun StudioSmartMicPill(
@@ -260,21 +296,21 @@ fun StudioSmartMicPill(
         else -> AshText
     }
     val label = when {
-        micState.isScanning -> "Scanning mics..."
+        micState.isScanning -> "Scanning…"
         active != null -> active.deviceTypeLabel
         else -> "Auto Mic"
     }
     Surface(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(50))
             .clickable(onClick = onClick),
-        color = GraphiteDeep.copy(alpha = 0.88f),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
+        color = ObsidianChip,
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.dp, statusColor.copy(alpha = 0.42f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -282,7 +318,7 @@ fun StudioSmartMicPill(
             Icon(
                 imageVector = Icons.Outlined.Mic,
                 contentDescription = "Active microphone",
-                tint = PlatinumText,
+                tint = SilverText,
                 modifier = Modifier.size(14.dp),
             )
             Text(
@@ -297,16 +333,16 @@ fun StudioSmartMicPill(
 }
 
 /**
- * Animated Studio VU / Harmonic Spectrum Equalizer strip for active audio playback.
+ * Subtle animated harmonic bars for active audio playback.
  */
 @Composable
 fun StudioSpectrumEqualizer(
-    barCount: Int = 12,
+    barCount: Int = 10,
     isActive: Boolean = true,
     energy: Float = 0.65f,
-    accentColor: Color = CrimsonPrimary,
-    peakColor: Color = AmberStatus,
-    barHeight: Dp = 18.dp,
+    accentColor: Color = CrimsonHover,
+    peakColor: Color = Color.White,
+    barHeight: Dp = 16.dp,
     modifier: Modifier = Modifier,
 ) {
     val transition = rememberInfiniteTransition(label = "studio_eq")
@@ -314,7 +350,7 @@ fun StudioSpectrumEqualizer(
         initialValue = 0f,
         targetValue = (2.0 * PI).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isActive) 690 else 2400, easing = LinearEasing),
+            animation = tween(durationMillis = if (isActive) 740 else 2400, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
         label = "eq_phase",
@@ -327,7 +363,7 @@ fun StudioSpectrumEqualizer(
     ) {
         val count = barCount.coerceAtLeast(3)
         val slotW = size.width / count
-        val barW = (slotW * 0.58f).coerceAtLeast(2f)
+        val barW = (slotW * 0.52f).coerceAtLeast(2f)
         val clampedEnergy = energy.coerceIn(0.15f, 1f)
 
         for (i in 0 until count) {
@@ -335,45 +371,45 @@ fun StudioSpectrumEqualizer(
             val level = if (isActive) {
                 (0.24f + 0.76f * harmonic * clampedEnergy).coerceIn(0.18f, 1f)
             } else {
-                0.16f + 0.12f * harmonic
+                0.18f + 0.12f * harmonic
             }
             val bh = size.height * level
             val x = i * slotW + (slotW - barW) * 0.5f
-            val y = size.height - bh
+            val y = (size.height - bh) / 2f
 
             val barColor = when {
-                !isActive -> GraphiteOutline.copy(alpha = 0.85f)
-                level > 0.84f -> peakColor
-                level > 0.68f -> CrimsonHover
-                else -> accentColor
+                !isActive -> GraphiteOutline
+                level > 0.86f -> peakColor.copy(alpha = 0.9f)
+                level > 0.65f -> accentColor
+                else -> CrimsonPrimary
             }
             drawRoundRect(
                 color = barColor,
                 topLeft = Offset(x, y),
                 size = Size(barW, bh),
-                cornerRadius = CornerRadius(1.5f, 1.5f),
+                cornerRadius = CornerRadius(barW / 2f, barW / 2f),
             )
         }
     }
 }
 
 /**
- * Glowing studio status LED with halo bloom.
+ * Refined status dot with soft radial glow.
  */
 @Composable
 fun StudioSignalLed(
     color: Color = EmeraldStatus,
     pulse: Boolean = true,
-    size: Dp = 8.dp,
+    size: Dp = 7.dp,
     modifier: Modifier = Modifier,
 ) {
     val alpha = if (pulse) {
         val t = rememberInfiniteTransition(label = "studio_led")
         val a by t.animateFloat(
-            initialValue = 0.55f,
+            initialValue = 0.52f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 860, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "led_alpha",
@@ -389,7 +425,7 @@ fun StudioSignalLed(
             .drawBehind {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(color.copy(alpha = 0.55f * alpha), Color.Transparent),
+                        colors = listOf(color.copy(alpha = 0.42f * alpha), Color.Transparent),
                         center = center,
                         radius = this.size.maxDimension * 0.55f,
                     ),
@@ -407,24 +443,24 @@ fun StudioSignalLed(
 }
 
 /**
- * Thin glowing studio laser-crimson divider line beneath headers or above footers.
+ * Ultra-subtle hairline divider rule fading smoothly to transparent at edges.
  */
 @Composable
 fun StudioLaserDivider(
     modifier: Modifier = Modifier,
-    accentColor: Color = CrimsonPrimary,
+    accentColor: Color = Color.White,
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(1.5.dp)
+            .height(1.dp)
             .background(
                 Brush.horizontalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        accentColor.copy(alpha = 0.8f),
-                        PlatinumText.copy(alpha = 0.5f),
-                        accentColor.copy(alpha = 0.8f),
+                        accentColor.copy(alpha = 0.14f),
+                        accentColor.copy(alpha = 0.20f),
+                        accentColor.copy(alpha = 0.14f),
                         Color.Transparent,
                     ),
                 ),
@@ -433,33 +469,28 @@ fun StudioLaserDivider(
 }
 
 /**
- * Compact segmented hardware LED badge row.
+ * Kept for compatibility — now renders ultra-minimal soft dot accents instead of boxy LED bars.
  */
 @Composable
 fun StudioLedBarStrip(
-    activeSegments: Int = 5,
-    totalSegments: Int = 6,
+    activeSegments: Int = 4,
+    totalSegments: Int = 5,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (idx in 0 until totalSegments) {
             val lit = idx < activeSegments
-            val segColor = when {
-                !lit -> GraphiteOutline
-                idx >= totalSegments - 1 -> AmberStatus
-                idx >= totalSegments - 2 -> CrimsonHover
-                else -> CrimsonPrimary
-            }
             Box(
                 modifier = Modifier
-                    .width(5.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(1.dp))
-                    .background(segColor),
+                    .size(if (lit) 4.dp else 3.5.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (lit) CrimsonHover.copy(alpha = 0.72f) else GraphiteOutline,
+                    ),
             )
         }
     }

@@ -80,6 +80,7 @@ import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
 import com.example.ui.theme.GraphiteOutlineStrong
 import com.example.ui.theme.ObsidianBlack
+import com.example.ui.theme.ObsidianChip
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
 import kotlinx.coroutines.delay
@@ -454,19 +455,19 @@ fun RedsLoadingScreen(
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 Surface(
-                    color = GraphiteElevated.copy(alpha = 0.86f),
-                    shape = RoundedCornerShape(6.dp),
-                    border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                    color = ObsidianChip,
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
                     modifier = Modifier.align(Alignment.CenterStart),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         StudioSignalLed(color = EmeraldStatus, size = 6.dp)
                         Text(
-                            text = "RED'S AI // SUB-CORE",
+                            text = "Red's AI",
                             style = MaterialTheme.typography.labelSmall,
                             color = PlatinumText,
                         )
@@ -598,14 +599,14 @@ fun RedsLoadingScreen(
                     progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                    color = CrimsonPrimary,
-                    trackColor = GraphiteElevated,
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = CrimsonHover,
+                    trackColor = Color.White.copy(alpha = 0.10f),
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "LOCAL-FIRST // PERSONAL AI STUDIO CORE",
+                    text = "Local-first personal AI studio",
                     style = MaterialTheme.typography.labelSmall,
                     color = SteelText,
                 )

@@ -13,7 +13,7 @@ private val RedsDarkColorScheme = darkColorScheme(
     onPrimary = Color.White,
     primaryContainer = CrimsonContainer,
     onPrimaryContainer = OnCrimsonContainer,
-    secondary = AshText,
+    secondary = SilverText,
     onSecondary = ObsidianBlack,
     secondaryContainer = GraphiteElevated,
     onSecondaryContainer = PlatinumText,
@@ -40,13 +40,13 @@ private val RedsDarkColorScheme = darkColorScheme(
     onErrorContainer = OnCrimsonContainer,
 )
 
-// Precision industrial studio hardware rack corner geometry
+// Modern generous flagship geometry
 val RedsAiShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(9.dp),
-    large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(16.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp),
 )
 
 @Composable

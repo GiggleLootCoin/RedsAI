@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.GraphicEq
@@ -35,8 +37,6 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.VolumeOff
-import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -83,6 +83,8 @@ import com.example.ui.theme.GraphiteElevated
 import com.example.ui.theme.GraphiteOutline
 import com.example.ui.theme.GraphiteOutlineStrong
 import com.example.ui.theme.GraphiteSurface
+import com.example.ui.theme.ObsidianChip
+import com.example.ui.theme.ObsidianSheet
 import com.example.ui.theme.PlatinumText
 import com.example.ui.theme.SteelText
 
@@ -111,29 +113,29 @@ fun EdgeDockHandle(
     Surface(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
+            .clip(RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp))
             .clickable {
                 if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 RedsSoundEngine.playEdgeOpen()
                 onOpen()
             }
             .testTag("edge_dock_handle"),
-        color = GraphiteElevated.copy(alpha = 0.94f),
-        shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
+        color = ObsidianChip,
+        shape = RoundedCornerShape(topStart = 18.dp, bottomStart = 18.dp),
         border = BorderStroke(
             width = 1.dp,
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    CrimsonPrimary.copy(alpha = glowAlpha),
-                    CrimsonHover.copy(alpha = glowAlpha * 0.7f),
-                    GraphiteOutlineStrong,
+                    Color.White.copy(alpha = 0.24f),
+                    CrimsonPrimary.copy(alpha = glowAlpha * 0.78f),
+                    Color.White.copy(alpha = 0.08f),
                 ),
             ),
         ),
-        shadowElevation = 6.dp,
+        shadowElevation = 10.dp,
     ) {
         Row(
-            modifier = Modifier.padding(start = 6.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 7.dp, end = 5.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -144,10 +146,10 @@ fun EdgeDockHandle(
             )
             Box(
                 modifier = Modifier
-                    .width(3.dp)
-                    .height(28.dp)
-                    .clip(RoundedCornerShape(1.5.dp))
-                    .background(CrimsonPrimary.copy(alpha = glowAlpha)),
+                    .width(2.5.dp)
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(CrimsonHover.copy(alpha = glowAlpha)),
             )
         }
     }
@@ -180,17 +182,18 @@ fun EdgeFunctionsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = GraphiteDeep,
+        containerColor = ObsidianSheet,
         contentColor = PlatinumText,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         modifier = Modifier.testTag("edge_dock_panel"),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 620.dp)
+                .heightIn(max = 640.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -198,28 +201,30 @@ fun EdgeFunctionsSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Bolt,
-                        contentDescription = null,
-                        tint = CrimsonHover,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CrimsonContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Bolt,
+                            contentDescription = null,
+                            tint = CrimsonHover,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = "Edge Functions",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = PlatinumText,
-                            )
-                            StudioLedBarStrip(activeSegments = 4, totalSegments = 5)
-                        }
                         Text(
-                            text = "FX RACK // ONLINE & OFFLINE TRANSFORMS",
-                            style = MaterialTheme.typography.labelSmall,
+                            text = "Edge Functions",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = PlatinumText,
+                        )
+                        Text(
+                            text = "Instant cloud & offline transforms",
+                            style = MaterialTheme.typography.bodySmall,
                             color = AshText,
                         )
                     }
@@ -232,22 +237,21 @@ fun EdgeFunctionsSheet(
                         onToggleSound(next)
                         if (next) RedsSoundEngine.playTap()
                     },
+                    shape = LuxuryChipShape,
+                    border = luxuryChipBorder(selected = soundEnabled),
                     leadingIcon = {
                         Icon(
-                            imageVector = if (soundEnabled) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeOff,
+                            imageVector = if (soundEnabled) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
                             contentDescription = "Toggle UI sound",
                             modifier = Modifier.size(16.dp),
                         )
                     },
-                    label = { Text(if (soundEnabled) "Sound On" else "Muted") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = CrimsonContainer,
-                        selectedLabelColor = PlatinumText,
-                    ),
+                    label = { Text(if (soundEnabled) "Sound" else "Muted") },
+                    colors = luxuryChipColors(),
                 )
             }
 
-            StudioLaserDivider(accentColor = CrimsonPrimary.copy(alpha = 0.6f))
+            StudioLaserDivider()
 
             // Quick Edge Shortcuts
             Row(
@@ -257,14 +261,13 @@ fun EdgeFunctionsSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (onOpenLiveChat != null) {
-                    OutlinedButton(
+                    LuxurySecondaryButton(
                         onClick = {
                             RedsSoundEngine.playEdgeOpen()
                             onDismiss()
                             onOpenLiveChat()
                         },
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.85f)),
+                        accentBorder = CrimsonHover.copy(alpha = 0.45f),
                         modifier = Modifier.testTag("edge_live_chat_button"),
                     ) {
                         Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = CrimsonHover, modifier = Modifier.size(16.dp))
@@ -272,41 +275,35 @@ fun EdgeFunctionsSheet(
                         Text("Live Chat", color = PlatinumText)
                     }
                 }
-                OutlinedButton(
+                LuxurySecondaryButton(
                     onClick = {
                         RedsSoundEngine.playTap()
                         onNewDialogue()
                         onDismiss()
                     },
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, GraphiteOutlineStrong),
                 ) {
                     Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = CrimsonHover, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("New Dialogue", color = PlatinumText)
                 }
-                OutlinedButton(
+                LuxurySecondaryButton(
                     onClick = {
                         RedsSoundEngine.playTap()
                         onSendToMotionStudio(edgeInput)
                         onDismiss()
                     },
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, GraphiteOutlineStrong),
                     modifier = Modifier.testTag("edge_send_to_studio"),
                 ) {
                     Icon(Icons.Filled.MovieCreation, contentDescription = null, tint = CrimsonHover, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Animate in Studio", color = PlatinumText)
+                    Text("Animate", color = PlatinumText)
                 }
-                OutlinedButton(
+                LuxurySecondaryButton(
                     onClick = {
                         RedsSoundEngine.playTap()
                         onDismiss()
                         onReplayIntro()
                     },
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, GraphiteOutlineStrong),
                 ) {
                     Text("Replay Intro", color = PlatinumText)
                 }
@@ -315,16 +312,17 @@ fun EdgeFunctionsSheet(
             OutlinedTextField(
                 value = edgeInput,
                 onValueChange = { edgeInput = it },
-                label = { Text("Edge Workspace Input") },
+                label = { Text("Workspace Input") },
                 placeholder = { Text("Paste text, a decision, or an idea to transform...", color = SteelText) },
                 minLines = 2,
                 maxLines = 5,
+                shape = LuxuryInputShape,
                 trailingIcon = {
                     Surface(
                         color = Color.Transparent,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 clipboard.getText()?.text?.let { pasted ->
                                     edgeInput = pasted
@@ -342,54 +340,47 @@ fun EdgeFunctionsSheet(
                         }
                     }
                 },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = CrimsonPrimary,
-                    unfocusedBorderColor = GraphiteOutline,
-                    focusedTextColor = PlatinumText,
-                    unfocusedTextColor = PlatinumText,
-                    cursorColor = CrimsonPrimary,
-                ),
+                colors = luxuryTextFieldColors(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("edge_input_field"),
             )
 
-            // Edge Function Trigger Rack
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Edge Function Trigger Grid
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 EdgeFunctionKind.entries.chunked(2).forEach { pair ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         pair.forEach { kind ->
-                            Surface(
+                            LuxuryGlassCard(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .minimumInteractiveComponentSize()
-                                    .clip(MaterialTheme.shapes.medium)
-                                    .clickable(enabled = !isRunning) {
+                                    .testTag("edge_fn_${kind.name.lowercase()}"),
+                                shape = RoundedCornerShape(18.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp),
+                                onClick = if (!isRunning) {
+                                    {
                                         if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         RedsSoundEngine.playSend()
                                         onRunEdgeFunction(kind, edgeInput)
                                     }
-                                    .testTag("edge_fn_${kind.name.lowercase()}"),
-                                color = GraphiteSurface,
-                                shape = MaterialTheme.shapes.medium,
-                                border = BorderStroke(1.dp, GraphiteOutlineStrong),
+                                } else {
+                                    null
+                                },
                             ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = kind.title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = PlatinumText,
-                                    )
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = kind.subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AshText,
-                                    )
-                                }
+                                Text(
+                                    text = kind.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = PlatinumText,
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = kind.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AshText,
+                                )
                             }
                         }
                     }
@@ -398,88 +389,84 @@ fun EdgeFunctionsSheet(
 
             AnimatedVisibility(visible = isRunning) {
                 LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = CrimsonPrimary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = CrimsonHover,
                     trackColor = GraphiteElevated,
                 )
             }
 
             lastResult?.let { res ->
-                Surface(
-                    color = GraphiteElevated,
-                    shape = MaterialTheme.shapes.large,
-                    border = BorderStroke(1.dp, CrimsonAuraBorder),
+                LuxuryGlassCard(
+                    highlighted = true,
+                    elevated = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("edge_result_card"),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        val edgeAudioId = "edge_${res.kind.name}"
-                        val isPlayingEdge = playingItemId == edgeAudioId
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                    val edgeAudioId = "edge_${res.kind.name}"
+                    val isPlayingEdge = playingItemId == edgeAudioId
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = res.title,
                                 style = MaterialTheme.typography.titleSmall,
                                 color = PlatinumText,
-                                modifier = Modifier.weight(1f),
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "${if (res.usedCloudEdge) "Cloud Edge" else "Local Edge"} · ${res.latencyMs}ms",
+                                text = "${if (res.usedCloudEdge) "Cloud Edge" else "Local Edge"} · ${res.latencyMs} ms",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = EmeraldStatus,
                             )
-                            if (onTogglePlayAudio != null && res.outputText.isNotBlank()) {
-                                IconButton(
-                                    onClick = { onTogglePlayAudio(edgeAudioId, res.outputText) },
-                                    modifier = Modifier.testTag("edge_play_audio_button"),
-                                ) {
-                                    Icon(
-                                        imageVector = if (isPlayingEdge) {
-                                            Icons.Filled.Stop
-                                        } else {
-                                            Icons.AutoMirrored.Filled.VolumeUp
-                                        },
-                                        contentDescription = if (isPlayingEdge) {
-                                            "Stop Edge audio"
-                                        } else {
-                                            "Play Edge result audio"
-                                        },
-                                        tint = if (isPlayingEdge) CrimsonHover else PlatinumText,
-                                        modifier = Modifier.size(19.dp),
-                                    )
-                                }
-                            }
                         }
-                        if (isPlayingEdge) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            StudioLedBarStrip(activeSegments = 4, totalSegments = 4)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        FormattedMessageText(
-                            text = res.outputText,
-                            color = PlatinumText,
-                        )
-                        if (res.suggestedMemoryContent != null) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Button(
-                                onClick = {
-                                    RedsSoundEngine.playComplete()
-                                    onSaveEdgeMemory(res)
-                                },
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("edge_save_memory_button"),
+                        if (onTogglePlayAudio != null && res.outputText.isNotBlank()) {
+                            IconButton(
+                                onClick = { onTogglePlayAudio(edgeAudioId, res.outputText) },
+                                modifier = Modifier.testTag("edge_play_audio_button"),
                             ) {
-                                Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Save Insight to Memory Vault")
+                                Icon(
+                                    imageVector = if (isPlayingEdge) {
+                                        Icons.Filled.Stop
+                                    } else {
+                                        Icons.AutoMirrored.Filled.VolumeUp
+                                    },
+                                    contentDescription = if (isPlayingEdge) {
+                                        "Stop Edge audio"
+                                    } else {
+                                        "Play Edge result audio"
+                                    },
+                                    tint = if (isPlayingEdge) CrimsonHover else PlatinumText,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FormattedMessageText(
+                        text = res.outputText,
+                        color = PlatinumText,
+                    )
+                    if (res.suggestedMemoryContent != null) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        LuxuryPrimaryButton(
+                            onClick = {
+                                RedsSoundEngine.playComplete()
+                                onSaveEdgeMemory(res)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("edge_save_memory_button"),
+                        ) {
+                            Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Save Insight to Memory", color = Color.White, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }

@@ -438,7 +438,7 @@ class RedsAiPhase1Test {
 
         composeRule.onNodeWithTag("rail_nav_dialogue").assertIsDisplayed()
         composeRule.onNodeWithTag("rail_nav_history").assertIsDisplayed()
-        composeRule.onNodeWithText("RECENT DIALOGUES").assertIsDisplayed()
+        composeRule.onNodeWithText("Recent Dialogues").assertIsDisplayed()
 
         db.close()
         prefsFile.delete()
